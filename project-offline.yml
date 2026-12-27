@@ -29,6 +29,10 @@ targets:
   BiliNote:
     type: application
     platform: iOS
+    attributes:
+      SystemCapabilities:
+        com.apple.ApplicationGroups.iOS:
+          enabled: 1
     sources:
       - App
       - path: Shared/ProgressSnapshot.swift
@@ -54,6 +58,10 @@ targets:
   BiliNoteWidget:
     type: app-extension
     platform: iOS
+    attributes:
+      SystemCapabilities:
+        com.apple.ApplicationGroups.iOS:
+          enabled: 1
     sources:
       - Widget
       - path: Shared/ProgressSnapshot.swift

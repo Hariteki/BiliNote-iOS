@@ -550,6 +550,7 @@
 					};
 					8B11AE6DC9FA7D610EC3ED8C = {
 						ProvisioningStyle = Automatic;
+						SystemCapabilities = "[\"com.apple.ApplicationGroups.iOS\": [\"enabled\": 1]]";
 					};
 					A769DCCAFE12D9EA67FDD620 = {
 						ProvisioningStyle = Automatic;
@@ -557,6 +558,7 @@
 					};
 					FF4367B56B1A5A35480D5476 = {
 						ProvisioningStyle = Automatic;
+						SystemCapabilities = "[\"com.apple.ApplicationGroups.iOS\": [\"enabled\": 1]]";
 					};
 				};
 			};

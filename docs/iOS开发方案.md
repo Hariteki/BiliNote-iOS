@@ -54,3 +54,6 @@
 - `ASRAudio.chunks` 改为先经 AVMutableComposition 把目标区间平移到零点再转码，保证分片时间轴连续（与旧的 ExportSession timeRange 行为一致）。
 - 工程新增 git 版本控制：`v0.1-baseline` 为外部 AI 交付原样基线。
 - **模拟器 UI 冒烟（P0-3 的模拟器部分）**：新增 `UITests/SimulatorSmokeTests.swift`（target `BiliNoteUITests`，已接入默认 scheme）。`testWalkthrough`：真实启动 App → 首次引导「稍后设置」→ 四 Tab 存在 → 入队 `BV1GJ411x7h7` → 未配模型点「开始」出提示且任务保留 → 删除回空态 → 历史空态 → 收藏未登录态 + 打开登录面板（真实拉到二维码）→ 设置页。`testSettingsSubpages`：逐个进入 AI 模型/生成设置/音频转写/后台与通知/存储空间/关于 子页并返回。浅色、深色两轮均通过（各 2 用例），过程截图经 XCTAttachment + xcresulttool 导出。真机冒烟（P0-3 本体）仍待人工执行。
+- **真机测试（P0-3，2026-12-28）**：真机（iOS 27.3，开发者签名）。真机结果：**48 项单测 + 2 项 UI 冒烟全部通过**，ScreenTests 在真机产出 12 张外观截图，UI 冒烟登录二维码真机网络拉取成功。`testAppGroupConfiguredForApp` 跳过（见下）。
+- **App Groups 自动签名限制**：xcodebuild CLI 的 `-allowProvisioningUpdates` 能自动注册 App ID 并生成描述文件，但不会把 App Groups capability 写进 App ID（换新组名、加 SystemCapabilities 均无效）。真机测试临时用去 App 组权限的 entitlements 绕行（`WidgetProgress` 对缺失 App Group 优雅降级，App 本体无影响，仅小组件共享进度与那条用例不可用）。完整功能需在 Xcode GUI 的 Signing & Capabilities 中给主 App 与 Widget 添加 App Groups（`group.com.hariteki.bilinote`）一次，或在开发者门户给两个 App ID 手工勾选 App Groups 后重签。
+- 已给两套 `project.yml` 的 BiliNote / BiliNoteWidget 加 `SystemCapabilities: com.apple.ApplicationGroups.iOS`（供 GUI/门户同步能力用）。
