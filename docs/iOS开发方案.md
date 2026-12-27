@@ -78,3 +78,32 @@
 - **CoreML EP 实测结论：不采用**。对照实验：真机 / 61.5s 语音：cpu RTF≈0.021（1.3s） vs coreml RTF≈0.050（3.1s）；模拟器 cpu 0.028 vs coreml 0.074。CoreML EP 对该 int8 模型反而慢一倍多，因此不引入 coreml，`SenseVoiceASR` 固定走 cpu（代码中保留一行注释说明实测数据，不再有 provider 参数）。
 - **真机复验修复**：重跑纯音乐短片：speech.json 转写 0 段/空 → 原文面板「暂无转写内容」空态 → note.md 标题「视频画面笔记」，正文注明无可用语音、完全依据画面整理，全文无「The.」。DeepFlowTests 相应改为：纯音乐期望空态、有口播期望片段。
 - **无障碍补全**：icon-only 按钮的 Label 标题可被 VoiceOver 读到（UI 测试按 `label == '删除'` 匹配印证）；主要缺口——队列行进度条——补 `accessibilityLabel("任务进度")` + `accessibilityValue("NN%")`。其余 ProgressView 均已有文案标签。
+
+## UI 改造 Phase A（2026-12-28，设计目标 v2.2 柔光拟态 · 视觉优先）
+
+设计依据：《BiliNote-iOS-UI美化设计目标-柔光拟态》v2.2（+ 设计板 HTML，未随仓库发布）。
+
+**新增基础设施（App/UI/）**
+- `AuraTheme.swift`：色彩令牌（ink/ink2 #3F4B62/ink3 #5C6880/accentFill #3A5FE2→#5B44E0→#8340DD → 深色 #4B66E0→#6A52E0→#8154DE / accentText #345CD8→#9DB0FF / 语义色与语义文字色 / line）、`auraSoft/auraRaised/auraInset/auraInsetSM/auraGlow` 修饰器（内陷用 `ShapeStyle.shadow(.inner)` 双层）、`AuraBackground`、`AuraStaticUI`（`AURA_STATIC_UI=1` 或 `-AuraStaticUI`）。
+- `JobVisuals.swift`：`StyleCatalog`（9 风格单一来源）、`TranscriberCatalog`、11 阶段视觉映射（tone/symbol/shortLabel）、`JobVisuals.steps` 5 步（解析→媒体→转写→生成→保存）与 `stepStates(for:)` 状态机（含跳过态/旧任务兜底）。
+- `AuraComponents.swift`：Primary/Soft/Danger 按钮样式、StatusChip、StatusBadge、OptionChip、AuraSegmented（`segment-*` 标识符 + `.isSelected`）、AuraProgressRing、AuraThumb（磁盘缓存→本地回退→占位，`maxPixel` 360/720）、AuraDurationBadge、AuraStepChain、AuraStageRail、AuraVideoPreviewCard、AuraStylePreviewStrip（9 种纯 Shape 迷你版式）、AuraProviderMark、AuraEmptyArt、AuraSearchField、AuraFloatingTabBar（`tab-notes/create/favorites/settings`）、AuraConfigBanner、AuraCompletionBanner、AuraJobCard、AuraJobDetailSheet。
+
+**流程与引擎小改**
+- `AppTab`：`notes`（默认首页）/`create`/`favorites`/`settings`；RootView 四 Tab 改自定义悬浮胶囊（`TabView` 仍作容器；根页 `.safeAreaInset` + `.toolbar(.hidden, for: .tabBar)`；子页不显示胶囊）。
+- `NoteLibrary`：`addAndStart`（入队即开始；未配置 key/model → 返回 `.waitingForConfiguration` 并保留 pending，生成页写 `problem` 触发原 alert）；`completedJob` / `clearCompleted`（完成胶囊 + 笔记 Tab 红点数据源）；原有 `add`/`start`/`pause`/`remove` 保留。
+- `NoteJob`：新增 `doneStages: [NoteStage]?`（TaskEngine.update 记录实际经过的活跃阶段）→ 区分「跳过」与「完成」；旧 task.json 无字段时按已完成兜底。`NoteJob: Hashable`（按 id，供 `navigationDestination(item:)`）。
+- `NoteCache.thumbnail(_:maxPixel:session:)`：行 360 沿用旧 `digest.jpg` 缓存、头图 720 用 `digest-720.jpg`；默认会话并发上限 4 + 同 URL 去重 + 独立 10s 超时无 Cookie session；`session` 参数保留给测试夹具。
+- 收藏夹 `processed` 仍传 `success` 集合（三态映射留待 Phase B）；`FavoritesPage` 增 `tab` 绑定并套用 Aura 背景/空态/按钮/卡片行。
+
+**页面**
+- 笔记首页（`HistoryPage.swift` 内 `NotesPage` + `NoteCard` + `SavedNote`）：只列 success；`BILINOTE/笔记` 页头 + 选择模式 + 状态胶囊（有非 success 任务时，点击跳生成）+ 搜索胶囊 + 今天/本周/更早分组 + 96×54 封面卡（时长角标、`UP · 风格`、时间）；点按由 `openedNote` 驱动 `navigationDestination(item:)`；左滑/长按菜单删除；空态 `AuraEmptyArt`（保留「还没有记录」文案）。
+- 生成页：`ScrollView + LazyVStack`；输入卡（raised）= 内陷输入（`video-input`）+ 自绘「粘贴」软按钮（**偏差**：原方案系统 PasteButton 在无剪贴板内容/暗色/超大字下外观不一致且挤压占位符，改为自绘软按钮读取 `UIPasteboard.general.string`，首次触发系统允许粘贴提示）+ 300ms 防抖 `fetchInfo` 预览卡 + 补充要求 + 选项行（摘要 `精简 · 必剪`）+ 主 CTA「开始生成」；ConfigBanner（保留「设置 AI 模型后即可开始生成」）；队列：≥2 条可启动显示「全部开始/全部继续(N)」；新 `AuraJobCard`（封面/时长、标题、状态徽记+短标签、52pt 环、StepChain、失败原因摘要、开始/暂停/选项/详情/删除）；完成胶囊（小封面 + 查看，4s 自动收）；任务详情 sheet（StageRail + 失败原因全文 + 选项摘要 + 重试/修改选项/删除）。
+- 笔记详情：保留系统 inline 导航栏（透明）；工具栏 = 目录（sheet，原大纲）/ 分享 / 「···」（复制 Markdown、删除笔记）；3 段分段（笔记/原文/问答 带图标）；笔记面板 = 16:9 头图（720 缓存、播放按钮打开原片、时长角标）→ 标题/meta → 阅读卡（r24 surface + 1px 描边；公式内陷卡）→ caption（`精简风格 · 模型 · 时间`）；原文改时间轴节点（时间戳胶囊）；问答气泡 + 底部输入条（发送/停止圆钮）。删除确认后 dismiss 回列表。
+- 问答/图库/设置/引导：问答套 Aura 气泡与输入条；设置保留系统 Form（套 Aura 背景/强调色/底部胶囊，卡片重排与值/状态勾留待 Phase B）；引导与登录留待 Phase B。
+
+**测试**
+- 新增 `Tests/AuraVisualTests.swift`（6 项）：步骤状态机（跳过/完成/失败/暂停/旧任务）、阶段视觉映射、风格目录、`addAndStart` 未配保留 pending + 重复入队、`NoteCache` 720/360 分开缓存。
+- `ScreenTests`：静态模式；5 页 × 3 风格 = **15 张**（notes/note/settings/favorites/create）。
+- `UITests/UITestHelpers.swift`：`tapTab`/`tabButton`/`segmentButton`；`SimulatorSmokeTests` / `DeepFlowTests` 改查 `tab-*`、`segment-*`、「开始生成」、自动开始（去掉单独「开始」步骤）、目录 sheet；保留 `video-input`、「完成」、「暂停/选项/删除/开始/重试/继续」、空态文案、`设置 AI 模型后即可开始生成`、`询问这篇笔记`、「发送」「停止回答」。
+- 结果：模拟器 **57 单测全绿** + 2 UI 冒烟通过 + 4 深测正确跳过；Release arm64 免签构建通过；新代码零警告。
+- 遗留（Phase B/C）：收藏视频列表封面行/三态角标/进度条/选择叠层、设置卡片分组与值/状态勾、引导 3 步图标环、登录 sheet、重新生成（force）、AX4–5 隐藏缩略图/环退数值、字号随 Dynamic Type 缩放（当前自绘文本多为固定字号）、真机回归。

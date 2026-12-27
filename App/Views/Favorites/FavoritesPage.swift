@@ -1,11 +1,13 @@
 import SwiftUI
 
 struct FavoritesPage: View {
+    @Binding var tab: AppTab
     let processed: Set<String>
     let enqueue: ([String]) -> Void
     @State private var model: FavoriteFolders
 
-    init(processed: Set<String>, api: BiliApi = .shared, enqueue: @escaping ([String]) -> Void) {
+    init(tab: Binding<AppTab>, processed: Set<String>, api: BiliApi = .shared, enqueue: @escaping ([String]) -> Void) {
+        _tab = tab
         self.processed = processed
         self.enqueue = enqueue
         _model = State(initialValue: FavoriteFolders(api: api))
@@ -28,19 +30,24 @@ struct FavoritesPage: View {
                         Button("重试") { Task { await model.refresh() } }
                     }
                 } else if !model.loggedIn {
-                    ContentUnavailableView {
-                        Label("登录后查看收藏夹", systemImage: "bookmark")
-                    } description: {
-                        Text("登录哔哩哔哩，就能从收藏夹中批量选择视频生成笔记。")
-                    } actions: {
+                    VStack(spacing: 14) {
+                        AuraEmptyArt(symbol: "bookmark", title: "登录后查看收藏夹",
+                                     caption: "登录哔哩哔哩，就能从收藏夹中批量选择视频生成笔记。")
                         Button("登录哔哩哔哩") { showLogin = true }
-                            .buttonStyle(.borderedProminent)
+                            .buttonStyle(AuraPrimaryButtonStyle())
+                            .frame(maxWidth: 240)
                     }
+                    .padding(.horizontal, 20)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else {
                     folderList
                 }
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background { AuraBackground() }
             .navigationTitle("收藏夹")
+            .toolbar(.hidden, for: .tabBar)
+            .safeAreaInset(edge: .bottom, spacing: 0) { AuraFloatingTabBar(selection: $tab) }
             .toolbar {
                 if model.loggedIn {
                     ToolbarItem(placement: .topBarTrailing) {
@@ -90,16 +97,24 @@ struct FavoritesPage: View {
                             FavoriteCover(url: folder.cover, symbol: folder.isDefault ? "star.fill" : "folder.fill",
                                           title: folder.title)
                             VStack(alignment: .leading, spacing: 4) {
-                                Text(folder.title).font(.headline)
+                                Text(folder.title).font(.system(size: 16, weight: .semibold)).foregroundStyle(Aura.ink)
                                 Text("\(folder.mediaCount) 个视频")
-                                    .font(.subheadline)
-                                    .foregroundStyle(.secondary)
+                                    .font(.system(size: 13))
+                                    .foregroundStyle(Aura.ink2)
                             }
                         }
+                        .padding(10)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .auraSoft(radius: 20)
                         .accessibilityElement(children: .combine)
+                        .listRowBackground(Color.clear)
+                        .listRowSeparator(.hidden)
+                        .listRowInsets(EdgeInsets(top: 6, leading: 20, bottom: 6, trailing: 20))
                     }
                 }
             }
+            .listStyle(.plain)
+            .scrollContentBackground(.hidden)
         }
         .overlay {
             if folders.isEmpty && model.error == nil {
@@ -174,7 +189,7 @@ struct FavoriteCover: View {
                 if let thumbnail {
                     Image(uiImage: thumbnail).resizable().scaledToFill()
                 } else {
-                    Image(systemName: symbol).foregroundStyle(.secondary)
+                    Image(systemName: symbol).foregroundStyle(Aura.accentText.opacity(0.6))
                 }
             }
             .task(id: url) {
@@ -183,8 +198,9 @@ struct FavoriteCover: View {
                 if !Task.isCancelled { thumbnail = result }
             }
             .frame(width: size, height: size * 0.625)
-            .background(.quaternary)
-            .clipShape(.rect(cornerRadius: 6))
+            .background(Aura.accentTint)
+            .clipShape(.rect(cornerRadius: 12))
+            .overlay { RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Aura.line, lineWidth: 1) }
             .accessibilityLabel("\(title)封面")
         }
     }

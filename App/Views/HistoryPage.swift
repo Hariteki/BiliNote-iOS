@@ -1,97 +1,80 @@
 import SwiftUI
 
-struct HistoryPage: View {
+/// 首页「笔记」：只列已完成的笔记（封面卡）；进行中/失败任务留在「生成」页队列。
+struct NotesPage: View {
+    @Binding var tab: AppTab
+    @Binding var openedNote: NoteJob?
     @Environment(NoteLibrary.self) private var library
     @State private var search = ""
-    @State private var filter: Filter = .all
     @State private var editing = false
     @State private var selected = Set<UUID>()
     @State private var deletion = Set<UUID>()
 
-    private enum Filter: String, CaseIterable {
-        case all = "全部", notes = "已完成", failures = "失败", other = "进行中和待处理"
-        func matches(_ stage: NoteStage) -> Bool {
-            switch self {
-            case .all: true
-            case .notes: stage == .success
-            case .failures: stage == .failed
-            case .other: stage != .success && stage != .failed
-            }
+    private struct Group: Identifiable {
+        let id: String
+        let jobs: [NoteJob]
+    }
+
+    private var notes: [NoteJob] {
+        let term = search.trimmingCharacters(in: .whitespacesAndNewlines)
+        return library.jobs.reversed().filter { job in
+            guard job.stage == .success else { return false }
+            guard !term.isEmpty else { return true }
+            return [job.title, job.input, job.info?.owner ?? "", job.info?.bvid ?? "",
+                    StyleCatalog.name(for: job.options.prompt.style)]
+                .contains { $0.localizedStandardContains(term) }
         }
     }
 
-    private var results: [NoteJob] {
-        library.jobs.reversed().filter { job in
-            filter.matches(job.stage) && (search.isEmpty ||
-                [job.title, job.input, job.info?.owner ?? "", job.info?.bvid ?? ""]
-                    .contains { $0.localizedStandardContains(search) })
-        }
+    private var inProgress: [NoteJob] {
+        library.jobs.filter { $0.stage != .success }
     }
 
     var body: some View {
-        let matches = results
-        let ids = Set(matches.map(\.id))
+        let all = notes
         NavigationStack {
-            List(selection: $selected) {
-                if !matches.isEmpty {
-                    Section("\(filter.rawValue) · \(matches.count)") {
-                        ForEach(matches) { job in
-                            Group {
-                                if job.stage == .success && !editing {
-                                    NavigationLink { SavedNote(job: job) } label: { row(job) }
-                                } else { row(job) }
-                            }
-                            .tag(job.id)
-                            .swipeActions {
-                                Button("删除", systemImage: "trash", role: .destructive) { deletion = [job.id] }
-                            }
-                            .contextMenu {
-                                if let source = job.info?.webpageUrl, let url = URL(string: source) {
-                                    Link("打开原片", destination: url)
-                                }
-                                Button("删除", systemImage: "trash", role: .destructive) { deletion = [job.id] }
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 12) {
+                    AuraPageHeader(kicker: "BILINOTE", title: "笔记", trailing: AnyView(headerActions))
+                    if !inProgress.isEmpty { statusCapsule }
+                    AuraSearchField(placeholder: "搜索标题、UP 主或视频编号", text: $search)
+                    if all.isEmpty {
+                        emptyState
+                    } else {
+                        ForEach(groups(all)) { group in
+                            Text(group.id)
+                                .font(.system(size: 12, weight: .semibold))
+                                .foregroundStyle(Aura.ink3)
+                                .padding(.top, 6)
+                                .padding(.leading, 2)
+                            ForEach(group.jobs) { job in
+                                noteRow(job)
                             }
                         }
                     }
                 }
+                .padding(.horizontal, AuraSpace.page)
+                .padding(.top, 8)
+                .padding(.bottom, 8)
             }
-            .overlay {
-                if matches.isEmpty {
-                    if !search.isEmpty { ContentUnavailableView.search(text: search) }
-                    else {
-                        ContentUnavailableView(filter == .all ? "还没有记录" : "没有符合条件的记录",
-                                               systemImage: "clock",
-                                               description: Text("已添加的任务和生成的笔记会显示在这里。"))
-                    }
-                }
+            .scrollDismissesKeyboard(.interactively)
+            .auraPageBackground()
+            .navigationTitle("笔记")
+            .toolbar(.hidden, for: .navigationBar)
+            .toolbar(.hidden, for: .tabBar)
+            .safeAreaInset(edge: .bottom, spacing: 0) { AuraFloatingTabBar(selection: $tab) }
+            .navigationDestination(item: $openedNote) { job in
+                SavedNote(job: job)
             }
-            .navigationTitle("历史")
-            .searchable(text: $search, prompt: "搜索标题、UP 主或视频编号")
-            .environment(\.editMode, .constant(editing ? .active : .inactive))
-            .onChange(of: ids) { selected.formIntersection(ids) }
-            .toolbar {
-                ToolbarItemGroup(placement: .topBarTrailing) {
-                    if editing {
-                        Button("删除所选", systemImage: "trash", role: .destructive) { deletion = selected }
-                            .disabled(selected.isEmpty)
-                    }
-                    Menu {
-                        Picker("筛选", selection: $filter) {
-                            ForEach(Filter.allCases, id: \.self) { Text($0.rawValue).tag($0) }
-                        }
-                        if editing {
-                            Button("全选当前列表") { selected = ids }
-                            Button("反选") { selected = ids.subtracting(selected) }
-                            Button("清空选择") { selected = [] }
-                        }
-                    } label: { Label("筛选和选择", systemImage: "line.3.horizontal.decrease.circle") }
-                    Button(editing ? "完成" : "选择") { editing.toggle(); selected = [] }
-                        .disabled(matches.isEmpty && !editing)
-                }
-            }
+            .onAppear { library.clearCompleted() }
             .alert("删除 \(deletion.count) 条记录？", isPresented: Binding(
                 get: { !deletion.isEmpty }, set: { if !$0 { deletion = [] } }), presenting: deletion) { pending in
-                Button("删除", role: .destructive) { library.remove(pending); editing = false; selected = [] }
+                Button("删除", role: .destructive) {
+                    library.remove(pending)
+                    selected.subtract(pending)
+                    editing = false
+                    deletion = []
+                }
                 Button("取消", role: .cancel) {}
             } message: { _ in
                 Text("相关笔记、问答和下载内容也会删除。此操作无法撤销。")
@@ -99,17 +82,176 @@ struct HistoryPage: View {
         }
     }
 
-    private func row(_ job: NoteJob) -> some View {
-        VStack(alignment: .leading, spacing: 5) {
-            JobSummary(job: job)
-            Text(job.created.formatted(date: .abbreviated, time: .shortened)).font(.caption).foregroundStyle(.secondary)
+    private var headerActions: some View {
+        HStack(spacing: 8) {
+            if editing && !selected.isEmpty {
+                Button("删除所选", systemImage: "trash", role: .destructive) { deletion = selected }
+                    .labelStyle(.iconOnly)
+                    .buttonStyle(AuraDangerButtonStyle())
+            }
+            Button(editing ? "完成" : "选择") {
+                editing.toggle()
+                if !editing { selected.removeAll() }
+            }
+            .buttonStyle(AuraSoftButtonStyle(small: true))
+            .disabled(notes.isEmpty && !editing)
         }
+    }
+
+    private var statusCapsule: some View {
+        let active = inProgress.filter { $0.stage.active || $0.stage == .queued }
+        let waiting = inProgress.filter { $0.stage == .paused || $0.stage == .systemPaused || $0.stage == .pending }
+        let failed = inProgress.filter { $0.stage == .failed }
+        var parts: [String] = []
+        var tone: AuraTone = .neutral
+        var symbol = "clock"
+        if let current = active.first {
+            parts.append("正在生成 \(active.count) 条 · \(JobVisuals.percent(current.fraction))")
+            tone = .accent
+            symbol = "sparkles"
+        }
+        if !waiting.isEmpty { parts.append("\(waiting.count) 条待继续") }
+        if !failed.isEmpty {
+            parts.append("\(failed.count) 条失败")
+            if active.isEmpty { tone = .danger; symbol = "exclamationmark.triangle.fill" }
+        }
+        let text = parts.joined(separator: " · ")
+        return Button { tab = .create } label: {
+            HStack(spacing: 8) {
+                AuraStatusBadge(tone: tone, symbol: symbol, size: 20)
+                Text(text).font(.system(size: 13, weight: .medium)).foregroundStyle(Aura.toneText(tone)).lineLimit(1)
+                Spacer(minLength: 4)
+                Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold)).foregroundStyle(Aura.ink3)
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .auraSoft(radius: AuraRadius.control)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(text)，查看生成队列")
+    }
+
+    @ViewBuilder private var emptyState: some View {
+        if !search.isEmpty {
+            ContentUnavailableView.search(text: search)
+                .padding(.top, 24)
+        } else {
+            AuraEmptyArt(symbol: "doc.text.image", title: "还没有记录",
+                         caption: "已添加的任务和生成的笔记会显示在这里。")
+        }
+    }
+
+    private func noteRow(_ job: NoteJob) -> some View {
+        let isSelected = selected.contains(job.id)
+        return HStack(spacing: 10) {
+            if editing {
+                Button {
+                    if isSelected { selected.remove(job.id) } else { selected.insert(job.id) }
+                } label: {
+                    Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                        .font(.system(size: 22, weight: .medium))
+                        .foregroundStyle(isSelected ? Aura.accentText : Aura.ink3)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(isSelected ? "取消选择 \(job.title)" : "选择 \(job.title)")
+                .accessibilityAddTraits(isSelected ? [.isSelected] : [])
+            }
+            NoteCard(job: job)
+        }
+        .padding(.vertical, 10)
+        .padding(.horizontal, 12)
+        .auraSoft(radius: 20)
+        .overlay {
+            if isSelected {
+                RoundedRectangle(cornerRadius: 20, style: .continuous)
+                    .strokeBorder(Aura.accentText, lineWidth: 1.5)
+            }
+        }
+        .contentShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .onTapGesture {
+            if editing {
+                if isSelected { selected.remove(job.id) } else { selected.insert(job.id) }
+            } else {
+                openedNote = job
+            }
+        }
+        .contextMenu {
+            if let source = job.info?.webpageUrl, let url = URL(string: source) {
+                Link("打开原片", destination: url)
+            }
+            Button("删除", systemImage: "trash", role: .destructive) { deletion = [job.id] }
+        }
+        .accessibilityAction(named: "打开") { if !editing { openedNote = job } }
+        .accessibilityAction(named: "删除") { deletion = [job.id] }
+    }
+
+    private func groups(_ jobs: [NoteJob]) -> [Group] {
+        let calendar = Calendar.current
+        let now = Date()
+        var today: [NoteJob] = [], week: [NoteJob] = [], earlier: [NoteJob] = []
+        for job in jobs {
+            if calendar.isDateInToday(job.created) { today.append(job) }
+            else if let days = calendar.dateComponents([.day], from: job.created, to: now).day, days < 7 { week.append(job) }
+            else { earlier.append(job) }
+        }
+        var result: [Group] = []
+        if !today.isEmpty { result.append(Group(id: "今天", jobs: today)) }
+        if !week.isEmpty { result.append(Group(id: "本周", jobs: week)) }
+        if !earlier.isEmpty { result.append(Group(id: "更早", jobs: earlier)) }
+        return result
     }
 }
 
-private struct SavedNote: View {
+/// 封面笔记卡：96×54 封面 + 时长角标 + 标题 + meta（UP 主 · 风格）+ 时间。
+struct NoteCard: View {
+    let job: NoteJob
+
+    var body: some View {
+        HStack(alignment: .center, spacing: 12) {
+            AuraThumb(url: job.info?.cover, width: 96, radius: 12, maxPixel: 360,
+                      localFallback: job.directory.appending(path: "images/0.jpg"))
+                .overlay(alignment: .bottomTrailing) {
+                    if let info = job.info, info.duration > 0 {
+                        AuraDurationBadge(text: JobVisuals.duration(info.duration)).padding(4)
+                    }
+                }
+            VStack(alignment: .leading, spacing: 4) {
+                Text(job.title)
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundStyle(Aura.ink)
+                    .lineLimit(2)
+                    .multilineTextAlignment(.leading)
+                Text(meta)
+                    .font(.system(size: 13))
+                    .foregroundStyle(Aura.ink2)
+                    .lineLimit(1)
+                Text(job.created.formatted(date: .abbreviated, time: .shortened))
+                    .font(.system(size: 12))
+                    .foregroundStyle(Aura.ink3)
+            }
+            Spacer(minLength: 2)
+            Image(systemName: "chevron.right")
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(Aura.ink3)
+        }
+    }
+
+    private var meta: String {
+        var parts: [String] = []
+        if let owner = job.info?.owner, !owner.isEmpty { parts.append(owner) }
+        parts.append(StyleCatalog.name(for: job.options.prompt.style))
+        return parts.joined(separator: " · ")
+    }
+}
+
+/// 笔记详情加载壳：读取 note.md 与 speech.json 后渲染 NotePage。
+struct SavedNote: View {
     let job: NoteJob
     @Environment(AppSettings.self) private var settings
+    @Environment(NoteLibrary.self) private var library
+    @Environment(\.dismiss) private var dismiss
     @State private var text: String?
     @State private var speech: NotePipeline.Speech?
     @State private var problem: String?
@@ -119,10 +261,19 @@ private struct SavedNote: View {
             if let text, let info = job.info {
                 NotePage(directory: job.directory, info: info, markdown: text,
                          transcript: speech?.transcript, noAudio: speech?.noAudio ?? false,
-                         provider: settings.options.provider)
+                         provider: settings.options.provider, created: job.created,
+                         styleID: job.options.prompt.style,
+                         onDelete: {
+                             library.remove([job.id])
+                             dismiss()
+                         })
             } else if let problem {
                 ContentUnavailableView("笔记读取失败", systemImage: "doc.badge.ellipsis", description: Text(problem))
-            } else { ProgressView("正在打开笔记") }
+                    .auraPageBackground()
+            } else {
+                ProgressView("正在打开笔记")
+                    .auraPageBackground()
+            }
         }
         .task(id: job.id) {
             do {

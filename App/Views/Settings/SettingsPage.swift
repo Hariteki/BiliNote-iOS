@@ -2,6 +2,7 @@ import SwiftUI
 import UserNotifications
 
 struct SettingsPage: View {
+    @Binding var tab: AppTab
     @Environment(AppSettings.self) private var settings
     @State private var showSetup = false
 
@@ -62,7 +63,12 @@ struct SettingsPage: View {
                     }
                 }
             }
+            .scrollContentBackground(.hidden)
+            .background { AuraBackground() }
+            .tint(Aura.accentText)
             .navigationTitle("设置")
+            .toolbar(.hidden, for: .tabBar)
+            .safeAreaInset(edge: .bottom, spacing: 0) { AuraFloatingTabBar(selection: $tab) }
             .sheet(isPresented: $showSetup) { OnboardingPage() }
         }
     }

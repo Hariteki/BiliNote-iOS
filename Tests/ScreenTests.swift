@@ -3,9 +3,11 @@ import XCTest
 @testable import BiliNote
 
 /// 用独立窗口和临时任务生成对照图，不读取用户的历史或登录信息。
+/// 5 个页面 × 浅色 / 深色 / 超大字 = 15 张；启动时关闭动画与循环效果，保证截图为确定帧。
 @MainActor
 final class ScreenTests: XCTestCase {
     func testNotesAndSettingsAppearances() async throws {
+        setenv("AURA_STATIC_UI", "1", 1)
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
         let id = UUID().uuidString
         let root = URL.temporaryDirectory.appending(path: id)
@@ -39,13 +41,15 @@ final class ScreenTests: XCTestCase {
 
             ## 计算潮差
             $$H = h_{max} - h_{min}$$
-            """, transcript: nil, noAudio: false, provider: settings.options.provider)
+            """, transcript: nil, noAudio: false, provider: settings.options.provider,
+                       created: Date(), styleID: "minimal")
         let pages: [(String, AnyView)] = [
-            ("history", AnyView(HistoryPage())),
+            ("notes", AnyView(NotesPage(tab: .constant(.notes), openedNote: .constant(nil)))),
             ("note", AnyView(NavigationStack { note })),
-            ("settings", AnyView(SettingsPage())),
-            ("favorites", AnyView(FavoritesPage(processed: [], api: BiliApi(cookies: CookieStore(temporary: [:]))) { _ in })),
-            ("create", AnyView(CreatePage(configure: {})))
+            ("settings", AnyView(SettingsPage(tab: .constant(.settings)))),
+            ("favorites", AnyView(FavoritesPage(tab: .constant(.favorites), processed: [],
+                                                 api: BiliApi(cookies: CookieStore(temporary: [:]))) { _ in })),
+            ("create", AnyView(CreatePage(tab: .constant(.create), configure: {}, openNote: { _ in }))),
         ]
         for (name, page) in pages {
             for (style, appearance, size) in [("light", UIUserInterfaceStyle.light, DynamicTypeSize.large),
@@ -55,7 +59,7 @@ final class ScreenTests: XCTestCase {
                 window.overrideUserInterfaceStyle = appearance
                 window.rootViewController = controller
                 window.isHidden = false
-                try await Task.sleep(for: .milliseconds(320))
+                try await Task.sleep(for: .milliseconds(420))
                 window.layoutIfNeeded()
                 XCTAssertEqual(controller.view.bounds.width, window.bounds.width, accuracy: 1)
                 let format = UIGraphicsImageRendererFormat()

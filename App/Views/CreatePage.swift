@@ -1,7 +1,10 @@
 import SwiftUI
 
 struct CreatePage: View {
+    @Binding var tab: AppTab
     let configure: () -> Void
+    let openNote: (NoteJob) -> Void
+
     @Environment(AppSettings.self) private var settings
     @Environment(NoteLibrary.self) private var library
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -11,105 +14,53 @@ struct CreatePage: View {
     @State private var editing = false
     @State private var editingJob: NoteJob?
     @State private var deletion: NoteJob?
+    @State private var detailJob: NoteJob?
     @State private var submitting = false
     @State private var invalid = false
+    @State private var previewInfo: VideoInfo?
     @FocusState private var typing: Bool
 
     private var items: [NoteJob] { library.jobs.filter { $0.stage != .success } }
+    private var activeOptions: NoteOptions { custom ?? settings.options }
+    private var configured: Bool {
+        !settings.options.provider.model.isEmpty && settings.options.provider.hasAPIKey
+    }
+    private var startable: [NoteJob] {
+        items.filter { [.pending, .paused, .systemPaused].contains($0.stage) }
+    }
 
     var body: some View {
         NavigationStack {
-            Form {
-                Section {
-                    TextField("视频链接、BV 号或分享文字", text: $input, axis: .vertical)
-                        .lineLimit(2...5)
-                        .focused($typing)
-                        .autocorrectionDisabled()
-                        .textInputAutocapitalization(.never)
-                        .accessibilityIdentifier("video-input")
-                        .onChange(of: input) { invalid = false }
-                    TextField("补充要求（选填）", text: $remark, axis: .vertical)
-                        .lineLimit(1...4)
-                    Button { editing = true } label: {
-                        HStack {
-                            Label("本次生成选项", systemImage: "slider.horizontal.3")
-                            Spacer()
-                            Text(custom == nil ? "默认" : "已调整").foregroundStyle(.secondary)
-                        }
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 20) {
+                    AuraPageHeader(kicker: "BILINOTE", title: "生成")
+                    if let job = library.completedJob {
+                        AuraCompletionBanner(job: job, onOpen: { openNote(job) },
+                                             onClose: { library.clearCompleted() })
+                            .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top)))
                     }
-                    .foregroundStyle(.primary)
-                    if invalid {
-                        Label("无法识别视频，请检查链接或编号", systemImage: "exclamationmark.circle")
-                            .foregroundStyle(.red)
+                    inputCard
+                    if !configured {
+                        AuraConfigBanner(action: configure)
                     }
-                } header: { Text("哔哩哔哩视频") }
-                Section {
-                    Button(action: add) {
-                        Label("加入识别队列", systemImage: "plus.circle.fill")
-                            .symbolEffect(.bounce, value: reduceMotion ? 0 : library.insertions)
-                            .font(.headline).frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .controlSize(.large)
-                    .disabled(submitting || input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                    .listRowBackground(Color.clear)
-                    .listRowInsets(.init())
-                } footer: {
-                    if settings.options.provider.model.isEmpty {
-                        Button("设置 AI 模型后即可开始生成", action: configure)
-                    }
+                    queueSection
                 }
-
-                Section {
-                    if items.isEmpty {
-                        ContentUnavailableView("队列为空", systemImage: "text.badge.plus",
-                            description: Text("在上方输入视频，或从收藏夹批量添加。"))
-                            .listRowBackground(Color.clear)
-                    } else {
-                        ForEach(items) { job in
-                            VStack(alignment: .leading, spacing: 10) {
-                                JobSummary(job: job)
-                                HStack(spacing: 20) {
-                                    if job.canStart {
-                                        Button(job.stage == .pending ? "开始" : job.stage == .failed ? "重试" : "继续",
-                                               systemImage: "play.fill") {
-                                            library.start([job], defaults: settings.options)
-                                        }
-                                        Button("选项", systemImage: "slider.horizontal.3") { editingJob = job }
-                                    } else {
-                                        Button("暂停", systemImage: "pause.fill") { library.pause(job.id) }
-                                    }
-                                    Spacer()
-                                    Button("删除", systemImage: "trash", role: .destructive) { deletion = job }
-                                        .labelStyle(.iconOnly)
-                                }
-                                .buttonStyle(.borderless)
-                            }
-                            .swipeActions {
-                                Button("删除", systemImage: "trash", role: .destructive) { deletion = job }
-                            }
-                        }
-                    }
-                } header: {
-                    HStack {
-                        Text(items.isEmpty ? "识别队列" : "识别队列 · \(items.count)")
-                        Spacer()
-                        let waiting = items.filter { $0.stage == .pending }
-                        if waiting.count > 1 {
-                            Button("全部开始") { library.start(waiting, defaults: settings.options) }
-                        }
-                    }
-                } footer: {
-                    if !items.isEmpty { Text("任务按加入顺序逐个处理，完成后可在历史中查看笔记。") }
-                }
+                .padding(.horizontal, AuraSpace.page)
+                .padding(.top, 8)
+                .padding(.bottom, 12)
             }
-            .navigationTitle("生成笔记")
             .scrollDismissesKeyboard(.interactively)
+            .auraPageBackground()
+            .navigationTitle("生成笔记")
+            .toolbar(.hidden, for: .navigationBar)
+            .toolbar(.hidden, for: .tabBar)
+            .safeAreaInset(edge: .bottom, spacing: 0) { AuraFloatingTabBar(selection: $tab) }
             .toolbar {
                 ToolbarItem(placement: .keyboard) {
                     Button("完成") { typing = false }
                 }
             }
+            .animation(reduceMotion || AuraStaticUI.enabled ? nil : .default, value: library.completedJob?.id)
             .sheet(isPresented: $editing) {
                 OptionsEditor(options: custom ?? settings.options, defaults: settings.options) { custom = $0 }
             }
@@ -118,15 +69,166 @@ struct CreatePage: View {
                     try await TaskEngine.shared.edit(job.id, options: options)
                 }
             }
+            .sheet(item: $detailJob) { job in
+                AuraJobDetailSheet(job: job,
+                    onStart: { library.start([job], defaults: settings.options) },
+                    onOptions: { editingJob = job },
+                    onDelete: { deletion = job })
+            }
             .alert("删除此任务和已下载的内容？", isPresented: Binding(
                 get: { deletion != nil }, set: { if !$0 { deletion = nil } }), presenting: deletion) { job in
                 Button("删除", role: .destructive) { library.remove([job.id]) }
                 Button("取消", role: .cancel) {}
             } message: { Text($0.title) }
+            .task(id: library.completedJob?.id) {
+                guard let id = library.completedJob?.id else { return }
+                try? await Task.sleep(for: .seconds(4))
+                if library.completedJob?.id == id { library.clearCompleted() }
+            }
+            .task(id: input) {
+                previewInfo = nil
+                let raw = input.trimmingCharacters(in: .whitespacesAndNewlines)
+                guard BiliApi.accepts(raw) else { return }
+                do { try await Task.sleep(for: .milliseconds(300)) } catch { return }
+                let details = try? await BiliApi.shared.fetchInfo(BiliApi.normalizeInputUrl(raw))
+                guard !Task.isCancelled else { return }
+                if let info = details?.info { previewInfo = info }
+            }
         }
     }
 
-    private func add() {
+    // MARK: 输入卡
+
+    private var inputCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .top, spacing: 8) {
+                Image(systemName: "link")
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(Aura.accentText)
+                    .padding(.top, 2)
+                TextField("", text: $input, prompt: Text("粘贴 B 站链接或 BV 号").foregroundStyle(Aura.ink3), axis: .vertical)
+                    .lineLimit(2...4)
+                    .focused($typing)
+                    .autocorrectionDisabled()
+                    .textInputAutocapitalization(.never)
+                    .font(.system(size: 15))
+                    .foregroundStyle(Aura.ink)
+                    .textFieldStyle(.plain)
+                    .accessibilityIdentifier("video-input")
+                    .onChange(of: input) { invalid = false }
+                Button("粘贴", systemImage: "doc.on.clipboard") {
+                    if let value = UIPasteboard.general.string, !value.isEmpty { input = value }
+                }
+                .buttonStyle(AuraSoftButtonStyle(small: true))
+                .accessibilityIdentifier("paste-button")
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 10)
+            .auraInset(radius: 14)
+
+            if invalid {
+                Label("无法识别视频，请检查链接或编号", systemImage: "exclamationmark.circle")
+                    .font(.system(size: 13))
+                    .foregroundStyle(Aura.dangerText)
+            }
+
+            if let previewInfo {
+                AuraVideoPreviewCard(info: previewInfo, summary: AuraJobCard.optionsSummary(activeOptions))
+            }
+
+            TextField("", text: $remark, prompt: Text("补充要求（选填）").foregroundStyle(Aura.ink3), axis: .vertical)
+                .lineLimit(1...3)
+                .font(.system(size: 14))
+                .foregroundStyle(Aura.ink)
+                .textFieldStyle(.plain)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 9)
+                .auraInset(radius: AuraRadius.small)
+
+            optionRow
+
+            Button(action: submit) {
+                HStack(spacing: 8) {
+                    if submitting {
+                        ProgressView().tint(.white)
+                    } else {
+                        Image(systemName: "play.fill").font(.system(size: 14, weight: .bold))
+                    }
+                    Text("开始生成")
+                }
+            }
+            .buttonStyle(AuraPrimaryButtonStyle())
+            .disabled(submitting || input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+        }
+        .padding(16)
+        .auraRaised(radius: AuraRadius.card)
+    }
+
+    private var optionRow: some View {
+        Button { editing = true } label: {
+            HStack(spacing: 8) {
+                Image(systemName: "slider.horizontal.3")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(Aura.accentText)
+                Text("本次选项")
+                    .font(.system(size: 14, weight: .medium))
+                    .foregroundStyle(Aura.ink)
+                Spacer(minLength: 4)
+                Text(AuraJobCard.optionsSummary(activeOptions))
+                    .font(.system(size: 13))
+                    .foregroundStyle(Aura.ink2)
+                    .lineLimit(1)
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(Aura.ink3)
+            }
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("本次生成选项，\(AuraJobCard.optionsSummary(activeOptions))")
+    }
+
+    // MARK: 队列
+
+    private var queueSection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .center) {
+                Text(items.isEmpty ? "识别队列" : "识别队列 · \(items.count)")
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundStyle(Aura.ink)
+                Spacer()
+                if startable.count >= 2 {
+                    Button(allStartTitle) {
+                        library.start(startable, defaults: settings.options)
+                    }
+                    .buttonStyle(AuraSoftButtonStyle(small: true))
+                }
+            }
+            if items.isEmpty {
+                AuraEmptyArt(symbol: "play.square.stack", title: "队列为空",
+                             caption: "在上方输入视频，或从收藏夹批量添加。")
+            } else {
+                ForEach(items) { job in
+                    AuraJobCard(job: job,
+                        onStart: { library.start([job], defaults: settings.options) },
+                        onPause: { library.pause(job.id) },
+                        onOptions: { editingJob = job },
+                        onDelete: { deletion = job },
+                        onDetail: { detailJob = job })
+                }
+            }
+        }
+    }
+
+    private var allStartTitle: String {
+        let hasPaused = startable.contains { $0.stage == .paused || $0.stage == .systemPaused }
+        return hasPaused ? "全部继续(\(startable.count))" : "全部开始"
+    }
+
+    // MARK: 提交
+
+    private func submit() {
         guard !submitting else { return }
         guard BiliApi.accepts(input) else { invalid = true; return }
         let source = input
@@ -140,10 +242,16 @@ struct CreatePage: View {
         typing = false
         Task {
             defer { submitting = false }
-            if await library.add([source], options: options), source == input, originalRemark == remark {
+            let outcome = await library.addAndStart([source], options: options)
+            guard outcome != .failed else { return }
+            if outcome == .waitingForConfiguration {
+                library.problem = "请先在设置中配置 AI 模型，再开始生成。"
+            }
+            if source == input, originalRemark == remark {
                 input = ""
                 remark = ""
                 custom = nil
+                previewInfo = nil
             }
         }
     }
@@ -194,29 +302,6 @@ private struct OptionsEditor: View {
             }
         }
         .presentationDetents([.medium, .large])
-    }
-}
-
-struct JobSummary: View {
-    let job: NoteJob
-    var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(job.title).font(.headline).lineLimit(3)
-            if let owner = job.info?.owner, !owner.isEmpty {
-                Text(owner).font(.subheadline).foregroundStyle(.secondary)
-            }
-            if job.stage.active {
-                let fraction = job.fraction.isFinite ? min(1, max(0, job.fraction)) : 0
-                ProgressView(value: fraction)
-                    .accessibilityLabel("任务进度")
-                    .accessibilityValue("\(Int((fraction * 100).rounded()))%")
-            }
-            if job.stage == .failed {
-                Label(job.message, systemImage: "exclamationmark.circle").foregroundStyle(.red).font(.subheadline)
-            } else {
-                Text(job.message.isEmpty ? job.stage.label : job.message)
-                    .font(.subheadline).foregroundStyle(.secondary)
-            }
-        }
+        .presentationCornerRadius(AuraRadius.sheet)
     }
 }

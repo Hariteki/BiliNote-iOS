@@ -24,33 +24,42 @@ struct BiliNoteApp: App {
     }
 }
 
-enum AppTab { case create, history, favorites, settings }
+enum AppTab: Hashable {
+    case notes, create, favorites, settings
+}
 
 struct RootView: View {
     @Environment(AppSettings.self) private var settings
     @Environment(NoteLibrary.self) private var library
-    @State private var tab: AppTab = .create
+    @State private var tab: AppTab = .notes
+    @State private var openedNote: NoteJob?
     @State private var showSetup = false
 
     var body: some View {
         @Bindable var library = library
         TabView(selection: $tab) {
-            Tab("生成", systemImage: "square.and.pencil", value: AppTab.create) {
-                CreatePage { tab = .settings }
+            Tab("笔记", systemImage: "book", value: AppTab.notes) {
+                NotesPage(tab: $tab, openedNote: $openedNote)
             }
-            Tab("历史", systemImage: "clock", value: AppTab.history) {
-                HistoryPage()
+            Tab("生成", systemImage: "plus.circle", value: AppTab.create) {
+                CreatePage(tab: $tab, configure: { tab = .settings }) { job in
+                    library.clearCompleted()
+                    openedNote = job
+                    tab = .notes
+                }
             }
-            Tab("收藏", systemImage: "folder", value: AppTab.favorites) {
-                FavoritesPage(processed: Set(library.jobs.filter { $0.stage == .success }.compactMap { $0.info?.bvid })) { inputs in
+            Tab("收藏", systemImage: "bookmark", value: AppTab.favorites) {
+                FavoritesPage(tab: $tab, processed: Set(library.jobs.filter { $0.stage == .success }.compactMap { $0.info?.bvid })) { inputs in
                     Task {
-                        if await library.add(inputs, options: settings.options) { tab = .create }
+                        let outcome = await library.addAndStart(inputs, options: settings.options)
+                        if outcome != .failed { tab = .create }
                     }
                 }
             }
-            Tab("设置", systemImage: "gearshape", value: AppTab.settings) { SettingsPage() }
+            Tab("设置", systemImage: "gearshape", value: AppTab.settings) {
+                SettingsPage(tab: $tab)
+            }
         }
-        .tabBarMinimizeBehavior(.onScrollDown)
         .onAppear { showSetup = !settings.onboarded }
         .sheet(isPresented: $showSetup) { OnboardingPage() }
         .alert("未能完成操作", isPresented: Binding(get: { library.problem != nil }, set: { if !$0 { library.problem = nil } })) {
@@ -62,12 +71,20 @@ struct RootView: View {
     }
 }
 
+enum EnqueueOutcome: Equatable {
+    case started
+    case waitingForConfiguration
+    case failed
+}
+
 @MainActor @Observable
 final class NoteLibrary {
     private(set) var jobs: [NoteJob] = []
     private(set) var insertions = 0
     private(set) var completed = 0
     private(set) var failures = 0
+    /// 最近一次由运行中转为成功的任务（供「笔记已生成 · 查看」胶囊与 Tab 圆点）。
+    var completedJob: NoteJob?
     var problem: String?
     private let engine: TaskEngine
 
@@ -77,13 +94,18 @@ final class NoteLibrary {
         for await snapshot in await engine.observe() {
             let active = Set(jobs.filter { $0.stage.active || $0.stage == .queued }.map(\.id))
             for job in snapshot where active.contains(job.id) {
-                if job.stage == .success { completed += 1 }
+                if job.stage == .success {
+                    completed += 1
+                    completedJob = job
+                }
                 if job.stage == .failed { failures += 1 }
             }
             jobs = snapshot
             if let error = await engine.storageError, problem != error { problem = error }
         }
     }
+
+    func clearCompleted() { completedJob = nil }
 
     func add(_ inputs: [String], options: NoteOptions) async -> Bool {
         do {
@@ -92,6 +114,25 @@ final class NoteLibrary {
             insertions += 1
             return true
         } catch { problem = error.localizedDescription; return false }
+    }
+
+    /// 入队即开始：已配置模型与密钥时立刻调度；否则保留「待开始」并返回 `.waitingForConfiguration`。
+    @discardableResult
+    func addAndStart(_ inputs: [String], options: NoteOptions) async -> EnqueueOutcome {
+        do {
+            let ids = try await engine.enqueue(inputs, options: options)
+            if ids.isEmpty { problem = "视频已在识别队列中"; return .failed }
+            insertions += 1
+            let configured = !options.provider.model.isEmpty && options.provider.hasAPIKey
+            guard configured else { return .waitingForConfiguration }
+            let snapshot = await engine.snapshot()
+            let created = snapshot.filter { ids.contains($0.id) }
+            start(created, defaults: options)
+            return .started
+        } catch {
+            problem = error.localizedDescription
+            return .failed
+        }
     }
 
     func start(_ items: [NoteJob], defaults: NoteOptions) {

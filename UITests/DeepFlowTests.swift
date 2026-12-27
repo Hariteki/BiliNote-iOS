@@ -11,6 +11,7 @@ final class DeepFlowTests: XCTestCase {
     @MainActor
     private func launch() -> XCUIApplication {
         let app = XCUIApplication()
+        app.launchArguments += ["-AuraStaticUI"]
         app.launch()
         let later = app.buttons["稍后设置"]
         if later.waitForExistence(timeout: 6) { later.tap() }
@@ -21,9 +22,8 @@ final class DeepFlowTests: XCTestCase {
     @MainActor
     func testFavoritesLoggedIn() throws {
         let app = launch()
-        let tabBar = app.tabBars.firstMatch
-        XCTAssertTrue(tabBar.waitForExistence(timeout: 10), "主界面未出现")
-        tabBar.buttons["收藏"].tap()
+        XCTAssertTrue(app.tabButton("收藏").waitForExistence(timeout: 10), "主界面未出现")
+        app.tapTab("收藏")
         if app.staticTexts["登录后查看收藏夹"].waitForExistence(timeout: 4) {
             throw XCTSkip("当前未登录哔哩哔哩，跳过真实收藏夹测试")
         }
@@ -46,33 +46,47 @@ final class DeepFlowTests: XCTestCase {
         XCTAssertTrue(app.navigationBars["收藏夹"].waitForExistence(timeout: 5), "未能返回收藏夹列表")
     }
 
-    /// 已有历史笔记：打开笔记 → 大纲/原文/问答 面板 → 一次真实大模型问答
+    /// 已有笔记：打开笔记 → 3 分段（笔记/原文/问答）+ 目录 → 一次真实大模型问答
     @MainActor
     func testHistoryNotePanelsAndChat() throws {
         let app = launch()
-        let tabBar = app.tabBars.firstMatch
-        XCTAssertTrue(tabBar.waitForExistence(timeout: 10), "主界面未出现")
-        tabBar.buttons["历史"].tap()
+        XCTAssertTrue(app.tabButton("笔记").waitForExistence(timeout: 10), "主界面未出现")
+        app.tapTab("笔记")
         if app.staticTexts["还没有记录"].waitForExistence(timeout: 4) {
             throw XCTSkip("没有历史笔记，跳过笔记面板与问答测试")
         }
         Thread.sleep(forTimeInterval: 1.0)
-        shot(app, "deep-10-history-list")
+        shot(app, "deep-10-notes-list")
 
         // 打开最新一条笔记（点第一行）
         let title = app.staticTexts.containing(NSPredicate(format: "label CONTAINS ' · '")).firstMatch
-        if title.waitForExistence(timeout: 6) { title.tap() } else { app.cells.firstMatch.tap() }
-
-        let segmented = app.segmentedControls.firstMatch
-        XCTAssertTrue(segmented.waitForExistence(timeout: 10), "笔记页的分段控件未出现")
-        for name in ["笔记", "大纲", "原文", "问答"] {
-            XCTAssertTrue(segmented.buttons[name].exists, "缺少面板：\(name)")
+        if title.waitForExistence(timeout: 6) {
+            title.tap()
+        } else if app.staticTexts.containing(NSPredicate(format: "label CONTAINS ' · '")).firstMatch.waitForExistence(timeout: 3) {
+            app.staticTexts.containing(NSPredicate(format: "label CONTAINS ' · '")).firstMatch.tap()
+        } else {
+            throw XCTSkip("没有可用于打开的历史笔记")
         }
+
+        XCTAssertTrue(app.segmentButton("笔记").waitForExistence(timeout: 10), "笔记页的分段控件未出现")
+        for name in ["笔记", "原文", "问答"] {
+            XCTAssertTrue(app.segmentButton(name).exists, "缺少面板：\(name)")
+        }
+        XCTAssertFalse(app.segmentButton("大纲").exists, "大纲应已从分段移入「目录」")
         Thread.sleep(forTimeInterval: 1.0)
         shot(app, "deep-11-note")
-        segmented.buttons["大纲"].tap(); Thread.sleep(forTimeInterval: 0.8); shot(app, "deep-12-outline")
-        segmented.buttons["原文"].tap(); Thread.sleep(forTimeInterval: 0.8); shot(app, "deep-13-transcript")
-        segmented.buttons["问答"].tap(); Thread.sleep(forTimeInterval: 0.8)
+
+        // 目录（原大纲）在工具栏 sheet
+        let outline = app.buttons["目录"].firstMatch
+        XCTAssertTrue(outline.waitForExistence(timeout: 4), "缺少目录按钮")
+        outline.tap()
+        XCTAssertTrue(app.navigationBars["目录"].waitForExistence(timeout: 5), "目录面板未打开")
+        Thread.sleep(forTimeInterval: 0.6)
+        shot(app, "deep-12-outline")
+        app.buttons["完成"].firstMatch.tap()
+
+        app.segmentButton("原文").tap(); Thread.sleep(forTimeInterval: 0.8); shot(app, "deep-13-transcript")
+        app.segmentButton("问答").tap(); Thread.sleep(forTimeInterval: 0.8)
 
         // 真实问答：优先点建议问题按钮
         let suggestion = app.buttons.containing(NSPredicate(format: "label CONTAINS '核心观点'")).firstMatch
@@ -140,14 +154,13 @@ final class DeepFlowTests: XCTestCase {
         try generateAndVerify(id: "BV19i421h7Pe", titleHint: "器官", shots: "deep-3", expectSpeech: true)
     }
 
-    /// 入队 → 开始 → 等完成 → 历史打开笔记 → 原文面板。
+    /// 开始生成（入队即开始）→ 等完成 → 笔记首页打开笔记 → 原文面板。
     /// 若上次中断留下未完成任务，App 会先自动从断点续跑，这里会等它收尾再开始新任务。
     @MainActor
     private func generateAndVerify(id: String, titleHint: String, shots: String, expectSpeech: Bool = false) throws {
         let app = launch()
-        let tabBar = app.tabBars.firstMatch
-        XCTAssertTrue(tabBar.waitForExistence(timeout: 10))
-        tabBar.buttons["生成"].tap()
+        XCTAssertTrue(app.tabButton("生成").waitForExistence(timeout: 10))
+        app.tapTab("生成")
 
         // 未配置模型（干净模拟器）→ 跳过，不做真实生成
         if app.buttons["设置 AI 模型后即可开始生成"].waitForExistence(timeout: 2) {
@@ -164,25 +177,23 @@ final class DeepFlowTests: XCTestCase {
             shot(app, "\(shots)-19-after-resume")
         }
 
-        // 1) 入队
+        // 1) 输入并开始生成（入队即开始）
         XCTAssertTrue(typeVideoID(id, into: app), "输入框未能写入 BV 号")
-        // 收起键盘：优先键盘工具栏「完成」；若按钮仍被键盘挡着/未实例化，用下拉交互把键盘带走
         let done = app.buttons["完成"].firstMatch
         if done.waitForExistence(timeout: 1.5) { done.tap() }
-        if !app.buttons["加入识别队列"].waitForExistence(timeout: 2) { app.swipeUp() }
-        guard app.buttons["加入识别队列"].waitForExistence(timeout: 3) else {
-            XCTFail("找不到加入识别队列按钮")
+        if !app.buttons["开始生成"].waitForExistence(timeout: 2) { app.swipeUp() }
+        guard app.buttons["开始生成"].waitForExistence(timeout: 3) else {
+            XCTFail("找不到开始生成按钮")
             return
         }
-        app.buttons["加入识别队列"].firstMatch.tap()
+        app.buttons["开始生成"].firstMatch.tap()
         XCTAssertTrue(app.staticTexts[id].waitForExistence(timeout: 15), "任务未入队")
         shot(app, "\(shots)-20-enqueued")
 
-        // 2) 开始 → 等「暂停」出现，证明确实开跑了
-        app.buttons["开始"].firstMatch.tap()
+        // 2) 入队即开始 → 等「暂停」出现，证明确实开跑了
         XCTAssertTrue(app.buttons["暂停"].firstMatch.waitForExistence(timeout: 20), "任务没有开始运行")
 
-        // 3) 等完成：「暂停」消失（成功→行移除 / 失败→行里出现“生成失败”+重试）
+        // 3) 等完成：「暂停」消失（成功→卡片离开队列 / 失败→卡片里出现“生成失败”+重试）
         let end = Date().addingTimeInterval(300)
         var ticks = 0
         while Date() < end {
@@ -206,22 +217,22 @@ final class DeepFlowTests: XCTestCase {
         XCTAssertFalse(app.buttons["暂停"].exists, "管线超时未完成（300s）")
         shot(app, "\(shots)-22-queue-cleared")
 
-        // 4) 历史里应出现新笔记（失败态不会出现 NavigationLink，进入笔记页才说明确实 SUCCESS）
-        tabBar.buttons["历史"].tap()
+        // 4) 笔记里应出现新笔记（只列 success；点击封面卡进入笔记详情）
+        app.tapTab("笔记")
         let row = app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", titleHint)).firstMatch
-        XCTAssertTrue(row.waitForExistence(timeout: 8), "历史里没找到新笔记")
+        XCTAssertTrue(row.waitForExistence(timeout: 8), "笔记里没找到新笔记")
         shot(app, "\(shots)-23-history")
         row.tap()
-        var opened = app.segmentedControls.firstMatch.waitForExistence(timeout: 8)
+        var opened = app.segmentButton("笔记").waitForExistence(timeout: 8)
         if !opened {
             Thread.sleep(forTimeInterval: 4)
             row.tap()
-            opened = app.segmentedControls.firstMatch.waitForExistence(timeout: 10)
+            opened = app.segmentButton("笔记").waitForExistence(timeout: 10)
         }
         XCTAssertTrue(opened, "笔记页未打开")
         Thread.sleep(forTimeInterval: 1.0)
         shot(app, "\(shots)-24-note")
-        app.segmentedControls.firstMatch.buttons["原文"].tap()
+        app.segmentButton("原文").tap()
         if expectSpeech {
             // 有口播：原文面板应出现真实转写片段（排除「共 N 条片段」这类固定文案）
             let segs = app.staticTexts.containing(NSPredicate(format: "label CONTAINS '条片段'")).firstMatch

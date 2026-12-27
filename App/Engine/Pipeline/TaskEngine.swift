@@ -32,6 +32,10 @@ struct NoteJob: Codable, Identifiable, Sendable {
     var fraction: Double = 0
     var message = ""
     var info: VideoInfo?
+    /// 本次任务实际经过的活跃阶段（按经过顺序）。用于阶段可视化区分「已完成 / 跳过」。
+    /// 旧任务没有该字段时为 nil，界面按「已越过的步骤都算完成」兜底。
+    var doneStages: [NoteStage]?
+
     var title: String {
         if let title = info?.title, !title.isEmpty { return title }
         guard let url = URLComponents(string: input), url.path.hasPrefix("/video/"),
@@ -43,6 +47,11 @@ struct NoteJob: Codable, Identifiable, Sendable {
     }
     var directory: URL { MediaTransfers.root.appending(path: id.uuidString) }
     var canStart: Bool { [.pending, .failed, .paused, .systemPaused].contains(stage) }
+}
+
+extension NoteJob: Hashable {
+    static func == (lhs: NoteJob, rhs: NoteJob) -> Bool { lhs.id == rhs.id }
+    func hash(into hasher: inout Hasher) { hasher.combine(id) }
 }
 
 actor TaskEngine {
@@ -202,7 +211,14 @@ actor TaskEngine {
         guard running?.token == token, running?.worker.isCancelled == false,
               let i = jobs.firstIndex(where: { $0.id == id }), jobs[i].stage.active,
               fraction.isFinite, fraction >= jobs[i].fraction else { return }
-        let changed = jobs[i].stage != stage || jobs[i].message != message || info != nil
+        var changed = jobs[i].stage != stage || jobs[i].message != message || info != nil
+        if stage.active {
+            if jobs[i].doneStages == nil { jobs[i].doneStages = [] }
+            if jobs[i].doneStages?.contains(stage) == false {
+                jobs[i].doneStages?.append(stage)
+                changed = true
+            }
+        }
         if !changed && fraction - jobs[i].fraction < 0.001 { return }
         jobs[i].stage = stage
         jobs[i].message = message

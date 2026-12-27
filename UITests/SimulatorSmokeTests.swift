@@ -1,7 +1,7 @@
 import XCTest
 
 /// 模拟器冒烟：真实启动 App 走一遍主流程，逐步截图留档。
-/// 首次引导 → 四 Tab → 入队一条视频 → 未配置模型点「开始」的提示 → 删除任务 → 历史/收藏/设置。
+/// 首次引导 → 四 Tab → 开始生成一条视频（未配置模型 → 提示且任务保留）→ 删除任务 → 笔记/收藏/设置。
 /// 对「已引导/未引导」两种状态都容错（跑第二次时引导页已被跳过）。
 final class SimulatorSmokeTests: XCTestCase {
 
@@ -12,6 +12,7 @@ final class SimulatorSmokeTests: XCTestCase {
     @MainActor
     func testWalkthrough() throws {
         let app = XCUIApplication()
+        app.launchArguments += ["-AuraStaticUI"]
         app.launch()
 
         // 1. 首次引导
@@ -21,39 +22,43 @@ final class SimulatorSmokeTests: XCTestCase {
             later.tap()
         }
 
-        // 2. 四个 Tab + 空队列
-        let tabBar = app.tabBars.firstMatch
-        XCTAssertTrue(tabBar.waitForExistence(timeout: 10), "主界面 TabBar 未出现")
-        for name in ["生成", "历史", "收藏", "设置"] {
-            XCTAssertTrue(tabBar.buttons[name].exists, "缺少 Tab：\(name)")
+        // 2. 四个 Tab（自绘悬浮胶囊）
+        XCTAssertTrue(app.tabButton("笔记").waitForExistence(timeout: 10), "主界面 TabBar 未出现")
+        for name in ["笔记", "生成", "收藏", "设置"] {
+            XCTAssertTrue(app.tabButton(name).exists, "缺少 Tab：\(name)")
         }
+        shot(app, "02-notes-home")
+
+        app.tapTab("生成")
         guard app.staticTexts["队列为空"].waitForExistence(timeout: 5) else {
             throw XCTSkip("设备处于非干净状态（已有任务），跳过干净态冒烟；真实流程由 DeepFlowTests 覆盖")
         }
         shot(app, "02-create-empty")
 
-        // 3. 入队一条视频
+        // 3. 输入 BV 号并点「开始生成」：未配置模型 → 任务保留待开始 + 弹提示
         let field = app.descendants(matching: .any).matching(identifier: "video-input").firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: 5), "找不到视频输入框")
         field.tap()
         field.typeText("BV1GJ411x7h7")
         let done = app.buttons["完成"].firstMatch
         if done.exists { done.tap() }
-        let addButton = app.buttons["加入识别队列"].firstMatch
-        XCTAssertTrue(addButton.waitForExistence(timeout: 3))
-        addButton.tap()
+        let startButton = app.buttons["开始生成"].firstMatch
+        if !startButton.waitForExistence(timeout: 2) { app.swipeUp() }
+        XCTAssertTrue(startButton.waitForExistence(timeout: 3), "找不到开始生成按钮")
+        startButton.tap()
         XCTAssertTrue(app.staticTexts["BV1GJ411x7h7"].waitForExistence(timeout: 10), "队列里没出现新任务")
-        shot(app, "03-queue-one")
 
-        // 4. 未配置模型点「开始」→ 应弹提示且任务留在队列
-        app.buttons["开始"].firstMatch.tap()
         let alert = app.alerts.firstMatch
-        XCTAssertTrue(alert.waitForExistence(timeout: 6), "未配置模型点开始应弹提示")
+        XCTAssertTrue(alert.waitForExistence(timeout: 6), "未配置模型点开始生成应弹提示")
         let message = alert.staticTexts
             .containing(NSPredicate(format: "label CONTAINS %@", "配置 AI 模型")).firstMatch
         XCTAssertTrue(message.exists, "提示文案不对：\(alert.staticTexts.allElementsBoundByIndex.map(\.label))")
         shot(app, "04-start-without-key")
         alert.buttons["好"].firstMatch.tap()
+
+        // 4. 任务卡：封面占位 + 步骤链 + 开始/选项/删除
+        shot(app, "03-queue-one")
+        XCTAssertTrue(app.buttons["开始"].firstMatch.exists, "待开始任务应保留「开始」")
 
         // 5. 删除任务 → 回到空队列
         let delete = app.buttons.matching(NSPredicate(format: "label == '删除'")).firstMatch
@@ -65,13 +70,13 @@ final class SimulatorSmokeTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["队列为空"].waitForExistence(timeout: 6), "删除后队列应回到空态")
         shot(app, "05-queue-empty-again")
 
-        // 6. 历史（空态）
-        tabBar.buttons["历史"].tap()
-        XCTAssertTrue(app.staticTexts["还没有记录"].waitForExistence(timeout: 5), "历史空态未出现")
-        shot(app, "06-history-empty")
+        // 6. 笔记（空态）
+        app.tapTab("笔记")
+        XCTAssertTrue(app.staticTexts["还没有记录"].waitForExistence(timeout: 5), "笔记空态未出现")
+        shot(app, "06-notes-empty")
 
         // 7. 收藏：未登录看引导态 + 登录面板；已登录则只截图（真实收藏夹由 DeepFlowTests 覆盖）
-        tabBar.buttons["收藏"].tap()
+        app.tapTab("收藏")
         if app.staticTexts["登录后查看收藏夹"].waitForExistence(timeout: 6) {
             shot(app, "07-favorites-guest")
             app.buttons["登录哔哩哔哩"].firstMatch.tap()
@@ -86,7 +91,7 @@ final class SimulatorSmokeTests: XCTestCase {
         }
 
         // 8. 设置
-        tabBar.buttons["设置"].tap()
+        app.tapTab("设置")
         XCTAssertTrue(app.navigationBars["设置"].waitForExistence(timeout: 5), "设置页未出现")
         shot(app, "09-settings")
     }
@@ -95,12 +100,12 @@ final class SimulatorSmokeTests: XCTestCase {
     @MainActor
     func testSettingsSubpages() throws {
         let app = XCUIApplication()
+        app.launchArguments += ["-AuraStaticUI"]
         app.launch()
         let later = app.buttons["稍后设置"]
         if later.waitForExistence(timeout: 5) { later.tap() }
-        let tabBar = app.tabBars.firstMatch
-        XCTAssertTrue(tabBar.waitForExistence(timeout: 10))
-        tabBar.buttons["设置"].tap()
+        XCTAssertTrue(app.tabButton("设置").waitForExistence(timeout: 10))
+        app.tapTab("设置")
         XCTAssertTrue(app.navigationBars["设置"].waitForExistence(timeout: 5))
 
         let rows: [(row: String, title: String, shot: String)] = [

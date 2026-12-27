@@ -83,56 +83,108 @@ struct NoteChatView: View {
     var body: some View {
         ScrollViewReader { proxy in
             ScrollView {
-                LazyVStack(alignment: .leading, spacing: 18) {
+                LazyVStack(alignment: .leading, spacing: 16) {
                     if conversation.exchanges.isEmpty && conversation.pendingQuestion == nil && !conversation.unreadable {
                         suggestions
                     }
                     ForEach(conversation.exchanges) { item in
                         VStack(alignment: .leading, spacing: 12) {
-                            Text(item.question).font(.headline).textSelection(.enabled)
-                            NoteMarkdown(source: item.reply.answer)
-                            if !item.reply.sources.isEmpty {
-                                DisclosureGroup("参考片段（\(item.reply.sources.count)）") {
-                                    ForEach(Array(item.reply.sources.enumerated()), id: \.offset) { _, source in
-                                        VStack(alignment: .leading, spacing: 3) {
-                                            if let start = source.startTime {
-                                                Text(NotePage.time(Int(start))).monospacedDigit().font(.caption)
-                                            } else {
-                                                Text(source.sectionTitle ?? "笔记").font(.caption)
-                                            }
-                                            Text(source.text).font(.callout).textSelection(.enabled)
-                                        }
-                                        .foregroundStyle(.secondary)
-                                        .frame(maxWidth: .infinity, alignment: .leading)
-                                        .padding(.vertical, 5)
+                            HStack {
+                                Spacer(minLength: 40)
+                                Text(item.question)
+                                    .font(.system(size: 15, weight: .medium))
+                                    .foregroundStyle(Aura.ink)
+                                    .textSelection(.enabled)
+                                    .padding(.horizontal, 14).padding(.vertical, 10)
+                                    .background {
+                                        RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Aura.accentTint)
                                     }
+                                    .overlay {
+                                        RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Aura.accentText.opacity(0.18), lineWidth: 1)
+                                    }
+                            }
+                            VStack(alignment: .leading, spacing: 10) {
+                                NoteMarkdown(source: item.reply.answer)
+                                if !item.reply.sources.isEmpty {
+                                    Divider().overlay(Aura.line)
+                                    DisclosureGroup("参考片段（\(item.reply.sources.count)）") {
+                                        VStack(alignment: .leading, spacing: 10) {
+                                            ForEach(Array(item.reply.sources.enumerated()), id: \.offset) { _, source in
+                                                VStack(alignment: .leading, spacing: 4) {
+                                                    if let start = source.startTime {
+                                                        Text(NotePage.time(Int(start)))
+                                                            .font(.system(size: 12, weight: .semibold, design: .rounded))
+                                                            .monospacedDigit()
+                                                            .foregroundStyle(Aura.accentText)
+                                                            .padding(.horizontal, 7).padding(.vertical, 2)
+                                                            .background(Capsule().fill(Aura.accentTint))
+                                                    } else {
+                                                        Text(source.sectionTitle ?? "笔记")
+                                                            .font(.system(size: 12, weight: .medium))
+                                                            .foregroundStyle(Aura.ink2)
+                                                    }
+                                                    Text(source.text)
+                                                        .font(.system(size: 13))
+                                                        .foregroundStyle(Aura.ink2)
+                                                        .textSelection(.enabled)
+                                                }
+                                                .frame(maxWidth: .infinity, alignment: .leading)
+                                            }
+                                        }
+                                        .padding(.top, 8)
+                                    }
+                                    .font(.system(size: 13, weight: .medium))
+                                    .foregroundStyle(Aura.ink2)
                                 }
                             }
-                            Divider()
+                            .padding(14)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .background {
+                                RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Aura.surface)
+                            }
+                            .overlay {
+                                RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Aura.line, lineWidth: 1)
+                            }
                         }
                         .id(item.id)
                     }
                     if let pending = conversation.pendingQuestion {
-                        VStack(alignment: .leading, spacing: 12) {
-                            Text(pending).font(.headline)
-                            HStack {
-                                ProgressView()
-                                Text("正在查阅笔记和原文").foregroundStyle(.secondary)
+                        HStack {
+                            Spacer(minLength: 40)
+                            Text(pending)
+                                .font(.system(size: 15, weight: .medium))
+                                .foregroundStyle(Aura.ink)
+                                .padding(.horizontal, 14).padding(.vertical, 10)
+                                .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Aura.accentTint))
+                        }
+                        VStack(alignment: .leading, spacing: 10) {
+                            HStack(spacing: 8) {
+                                ProgressView().controlSize(.small)
+                                Text("正在查阅笔记和原文").font(.system(size: 14)).foregroundStyle(Aura.ink2)
                             }
                         }
+                        .padding(14)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .auraSoft(radius: 20)
                         .id("pending")
                     }
                     if let error = conversation.error {
                         Label(error, systemImage: "exclamationmark.triangle")
-                            .font(.callout).foregroundStyle(.secondary)
+                            .font(.system(size: 13))
+                            .foregroundStyle(Aura.dangerText)
+                            .padding(12)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Aura.danger.opacity(0.08)))
                     }
                 }
-                .padding()
+                .padding(.horizontal, AuraSpace.page)
+                .padding(.top, 4)
+                .padding(.bottom, 16)
             }
             .scrollDismissesKeyboard(.interactively)
             .safeAreaInset(edge: .bottom) { composer }
             .onChange(of: conversation.pendingQuestion, initial: true) {
-                withAnimation(reduceMotion ? nil : .default) {
+                withAnimation(reduceMotion || AuraStaticUI.enabled ? nil : .default) {
                     if conversation.pendingQuestion != nil {
                         proxy.scrollTo("pending", anchor: .top)
                     } else if let last = conversation.exchanges.last {
@@ -144,38 +196,89 @@ struct NoteChatView: View {
     }
 
     private var suggestions: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Text("想了解哪些细节？").font(.title2.bold())
+        VStack(alignment: .leading, spacing: 12) {
+            ZStack {
+                Circle()
+                    .fill(RadialGradient(colors: [Aura.accentText.opacity(0.18), Aura.accentText.opacity(0.02)],
+                                         center: .center, startRadius: 4, endRadius: 42))
+                    .frame(width: 80, height: 80)
+                Image(systemName: "bubble.left.and.bubble.right")
+                    .font(.system(size: 28, weight: .medium))
+                    .foregroundStyle(Aura.accentText.opacity(0.85))
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.top, 12)
+            Text("想了解哪些细节？")
+                .font(.system(size: 20, weight: .semibold))
+                .foregroundStyle(Aura.ink)
             Text("提问时会将相关笔记和转写片段发送给所选模型。")
-                .font(.callout).foregroundStyle(.secondary)
+                .font(.system(size: 13))
+                .foregroundStyle(Aura.ink3)
             ForEach(["这个视频的核心观点是什么？", "帮我总结关键步骤", "有哪些注意事项？"], id: \.self) { text in
                 Button { conversation.submit(text) } label: {
-                    Label(text, systemImage: "arrow.up.right")
+                    HStack(spacing: 10) {
+                        Image(systemName: "arrow.up.right")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(Aura.accentText)
+                        Text(text).font(.system(size: 15, weight: .medium)).foregroundStyle(Aura.ink)
+                        Spacer()
+                    }
+                    .padding(.horizontal, 14)
+                    .frame(minHeight: 48)
+                    .auraSoft(radius: AuraRadius.control)
                 }
+                .buttonStyle(.plain)
             }
         }
     }
 
     private var composer: some View {
-        HStack(alignment: .bottom) {
+        HStack(alignment: .bottom, spacing: 10) {
             TextField("询问这篇笔记", text: $conversation.draft, axis: .vertical)
                 .focused($editing)
                 .lineLimit(1...5)
-                .textFieldStyle(.roundedBorder)
+                .font(.system(size: 15))
+                .foregroundStyle(Aura.ink)
+                .textFieldStyle(.plain)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 11)
+                .auraInset(radius: 22)
                 .disabled(conversation.pendingQuestion != nil || conversation.unreadable)
             if conversation.pendingQuestion != nil {
                 Button("停止回答", systemImage: "stop.fill") { conversation.cancel() }
-                    .labelStyle(.iconOnly).buttonStyle(.glass)
+                    .labelStyle(.iconOnly)
+                    .buttonStyle(AuraSoftButtonStyle())
+                    .accessibilityLabel("停止回答")
             } else {
                 Button("发送", systemImage: "arrow.up") {
                     editing = false
                     conversation.submit(conversation.draft)
                 }
-                .labelStyle(.iconOnly).buttonStyle(.glassProminent)
+                .labelStyle(.iconOnly)
+                .buttonStyle(AuraChatSendStyle(enabled: !conversation.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !conversation.unreadable))
                 .disabled(conversation.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || conversation.unreadable)
             }
         }
-        .padding()
-        .background(.bar)
+        .padding(.horizontal, AuraSpace.page)
+        .padding(.vertical, 10)
+        .background {
+            AuraBackground().opacity(0.94).overlay(alignment: .top) { Rectangle().fill(Aura.line).frame(height: 1) }
+        }
+    }
+}
+
+private struct AuraChatSendStyle: ButtonStyle {
+    let enabled: Bool
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.system(size: 15, weight: .bold))
+            .foregroundStyle(.white)
+            .frame(width: 44, height: 44)
+            .background {
+                Circle().fill(Aura.accentFill).opacity(enabled ? 1 : 0.36)
+            }
+            .scaleEffect(configuration.isPressed ? 0.96 : 1)
+            .contentShape(Rectangle())
     }
 }

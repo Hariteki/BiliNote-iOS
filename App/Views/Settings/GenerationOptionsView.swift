@@ -4,20 +4,14 @@ import SwiftUI
 struct GenerationOptionsView: View {
     @Binding var options: NoteOptions
 
-    private let styles = [
-        ("minimal", "精简"), ("detailed", "详细"), ("tutorial", "教程"),
-        ("academic", "学术"), ("xiaohongshu", "小红书"), ("life_journal", "生活向"),
-        ("task_oriented", "任务导向"), ("business", "商业风格"), ("meeting_minutes", "会议纪要")
-    ]
     private let formats = [
         ("toc", "目录"), ("link", "原片跳转"), ("screenshot", "原片截图"), ("summary", "AI 总结")
     ]
 
     var body: some View {
         Section("笔记风格") {
-            Picker("风格", selection: $options.prompt.style) {
-                ForEach(styles, id: \.0) { id, title in Text(title).tag(id) }
-            }
+            AuraStylePreviewStrip(style: $options.prompt.style)
+                .listRowInsets(EdgeInsets(top: 4, leading: 12, bottom: 4, trailing: 12))
             TextField("补充要求（选填）", text: $options.prompt.extras, axis: .vertical)
                 .lineLimit(2...6)
         }

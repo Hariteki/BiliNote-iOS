@@ -68,33 +68,89 @@ final class AppSettings {
 actor NoteCache {
     static let shared = NoteCache(root: .cachesDirectory)
     private let folder: URL
+    private let limit = 4
+    private var active = 0
+    private var waiters: [CheckedContinuation<Void, Never>] = []
+    private var inflight: [String: Task<UIImage?, Never>] = [:]
+
+    /// 封面专用会话：独立于 API 会话，10 秒超时，不携带 Cookie。
+    nonisolated static let imageSession: URLSession = {
+        let config = URLSessionConfiguration.ephemeral
+        config.httpShouldSetCookies = false
+        config.httpCookieAcceptPolicy = .never
+        config.timeoutIntervalForRequest = 10
+        config.timeoutIntervalForResource = 20
+        config.requestCachePolicy = .reloadIgnoringLocalCacheData
+        config.urlCache = nil
+        return URLSession(configuration: config)
+    }()
 
     init(root: URL) {
         folder = root.appending(path: "BiliNote", directoryHint: .isDirectory)
     }
 
-    /// 只缓存列表尺寸的封面。缩略图被系统回收后，下次显示时再生成。
-    func thumbnail(_ address: String, session: URLSession = HttpKit.apiSession) async throws -> UIImage? {
+    /// 只缓存列表/头图尺寸的封面（行 360px，头图 720px）。
+    /// 行尺寸沿用旧缓存文件名 `digest.jpg`，其余为 `digest-maxPixel.jpg`。
+    /// 默认会话带并发上限 4 与同 URL 去重；传入自定义 session（测试）时直接请求。
+    func thumbnail(_ address: String, maxPixel: Int = 360, session: URLSession? = nil) async throws -> UIImage? {
         guard let url = URL(string: address), url.scheme == "https" else { return nil }
-        let digest = SHA256.hash(data: Data(address.utf8)).map { String(format: "%02x", $0) }.joined()
-        let file = folder.appending(path: digest + ".jpg")
-        if let cached = UIImage(contentsOfFile: file.path) { return cached }
-        let (data, response) = try await session.data(from: url)
-        try Task.checkCancellation()
-        let sizing: [CFString: Any] = [
-            kCGImageSourceCreateThumbnailFromImageAlways: true,
-            kCGImageSourceThumbnailMaxPixelSize: 360,
-            kCGImageSourceCreateThumbnailWithTransform: true
-        ]
-        guard (response as? HTTPURLResponse)?.statusCode == 200,
-              let source = CGImageSourceCreateWithData(data as CFData, nil),
-              let thumb = CGImageSourceCreateThumbnailAtIndex(source, 0, sizing as CFDictionary) else { return nil }
-        let image = UIImage(cgImage: thumb)
-        if let bytes = image.jpegData(compressionQuality: 0.83) {
-            try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            try? bytes.write(to: file, options: .atomic)
+        let pixel = max(120, min(maxPixel, 1440))
+        if let session {
+            return await fetch(address, url, pixel, session)
         }
-        return image
+        let key = "\(address)|\(pixel)"
+        if let task = inflight[key] { return await task.value }
+        let task = Task<UIImage?, Never> { [weak self] in
+            guard let self else { return nil }
+            return await self.fetch(address, url, pixel, Self.imageSession)
+        }
+        inflight[key] = task
+        let value = await task.value
+        inflight[key] = nil
+        return value
+    }
+
+    private func fetch(_ address: String, _ url: URL, _ maxPixel: Int, _ session: URLSession) async -> UIImage? {
+        await acquire()
+        defer { release() }
+        guard !Task.isCancelled else { return nil }
+        let digest = SHA256.hash(data: Data(address.utf8)).map { String(format: "%02x", $0) }.joined()
+        let file = folder.appending(path: maxPixel == 360 ? digest + ".jpg" : "\(digest)-\(maxPixel).jpg")
+        if let cached = UIImage(contentsOfFile: file.path) { return cached }
+        do {
+            let (data, response) = try await session.data(from: url)
+            try Task.checkCancellation()
+            let sizing: [CFString: Any] = [
+                kCGImageSourceCreateThumbnailFromImageAlways: true,
+                kCGImageSourceThumbnailMaxPixelSize: maxPixel,
+                kCGImageSourceCreateThumbnailWithTransform: true
+            ]
+            guard (response as? HTTPURLResponse)?.statusCode == 200,
+                  let source = CGImageSourceCreateWithData(data as CFData, nil),
+                  let thumb = CGImageSourceCreateThumbnailAtIndex(source, 0, sizing as CFDictionary) else { return nil }
+            let image = UIImage(cgImage: thumb)
+            if let bytes = image.jpegData(compressionQuality: 0.83) {
+                try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+                try? bytes.write(to: file, options: .atomic)
+            }
+            return image
+        } catch { return nil }
+    }
+
+    private func acquire() async {
+        if active < limit { active += 1; return }
+        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+            waiters.append(continuation)
+        }
+    }
+
+    private func release() {
+        if waiters.isEmpty {
+            active = max(0, active - 1)
+        } else {
+            // 名额直接交还给下一位等待者，active 保持不变
+            waiters.removeFirst().resume()
+        }
     }
 
     func size() throws -> Int64 {

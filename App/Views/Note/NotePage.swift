@@ -8,38 +8,46 @@ struct NotePage: View {
     let transcript: Transcript?
     let noAudio: Bool
     let provider: LLMProvider
+    var created: Date? = nil
+    var styleID: String? = nil
+    var onDelete: (() -> Void)? = nil
 
-    private enum Panel: String, CaseIterable {
-        case note = "笔记", outline = "大纲", transcript = "原文", chat = "问答"
-    }
-
-    @State private var panel: Panel = .note
+    @State private var panel = "笔记"
     @State private var conversation = NoteConversation()
     @State private var document = NoteDocument(markdown: "", directory: .temporaryDirectory)
     @State private var preview: NoteScreenshot?
     @State private var copying = false
     @State private var copied = false
     @State private var confirmClear = false
+    @State private var confirmDelete = false
+    @State private var showOutline = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var dynamicType
+    @Environment(\.openURL) private var openURL
+
+    private let segments: [AuraSegmentItem] = [
+        .init(id: "笔记", title: "笔记", symbol: "doc.richtext"),
+        .init(id: "原文", title: "原文", symbol: "captions.bubble"),
+        .init(id: "问答", title: "问答", symbol: "bubble.left.and.bubble.right"),
+    ]
 
     var body: some View {
         VStack(spacing: 0) {
-            Picker("查看内容", selection: $panel) {
-                ForEach(Panel.allCases, id: \.self) { Text($0.rawValue).tag($0) }
-            }
-            .pickerStyle(.segmented)
-            .padding(.horizontal)
-            .padding(.vertical, 8)
+            AuraSegmented(items: segments, selection: $panel)
+                .padding(.horizontal, AuraSpace.page)
+                .padding(.top, 8)
+                .padding(.bottom, 10)
             switch panel {
-            case .note: note
-            case .outline: outline
-            case .transcript: transcriptList
-            case .chat: NoteChatView(conversation: conversation)
+            case "原文": transcriptList
+            case "问答": NoteChatView(conversation: conversation)
+            default: note
             }
         }
-        .navigationTitle(panel == .note ? "视频笔记" : info.title)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .auraPageBackground()
+        .navigationTitle("视频笔记")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbarBackground(.hidden, for: .navigationBar)
         .task(id: markdown) {
             document = NoteDocument(markdown: markdown, directory: directory)
         }
@@ -49,20 +57,30 @@ struct NotePage: View {
                                       markdown: markdown, transcript: transcript, in: directory)
         }
         .toolbar {
-            if panel == .chat {
-                if !conversation.exchanges.isEmpty || conversation.unreadable {
-                    Button("清空问答", systemImage: "trash") { confirmClear = true }
-                        .disabled(conversation.pendingQuestion != nil)
-                }
-            } else if !markdown.isEmpty {
-                Button(copied ? "已复制" : "复制笔记", systemImage: copied ? "checkmark" : "doc.on.doc") {
-                    copying = true
-                }
-                .disabled(copying)
-                .contentTransition(.symbolEffect(.replace, options: .nonRepeating))
-                ShareLink(item: NoteExport(markdown: markdown, directory: directory, title: info.title),
-                          preview: SharePreview(info.title, image: Image(systemName: "doc.richtext"))) {
-                    Label("分享 Markdown", systemImage: "square.and.arrow.up")
+            ToolbarItemGroup(placement: .topBarTrailing) {
+                Button("目录", systemImage: "list.bullet.indent") { showOutline = true }
+                if panel == "问答" {
+                    if !conversation.exchanges.isEmpty || conversation.unreadable {
+                        Button("清空问答", systemImage: "trash") { confirmClear = true }
+                            .disabled(conversation.pendingQuestion != nil)
+                    }
+                } else if !markdown.isEmpty {
+                    ShareLink(item: NoteExport(markdown: markdown, directory: directory, title: info.title),
+                              preview: SharePreview(info.title, image: Image(systemName: "doc.richtext"))) {
+                        Label("分享 Markdown", systemImage: "square.and.arrow.up")
+                    }
+                    Menu {
+                        Button(copied ? "已复制" : "复制 Markdown", systemImage: copied ? "checkmark" : "doc.on.doc") {
+                            copying = true
+                        }
+                        .disabled(copying)
+                        if onDelete != nil {
+                            Divider()
+                            Button("删除笔记", systemImage: "trash", role: .destructive) { confirmDelete = true }
+                        }
+                    } label: {
+                        Label("更多", systemImage: "ellipsis.circle")
+                    }
                 }
             }
         }
@@ -73,7 +91,7 @@ struct NotePage: View {
                 let value = try await NoteDocument.portable(markdown: markdown, directory: directory)
                 try Task.checkCancellation()
                 UIPasteboard.general.string = value
-                withAnimation(reduceMotion ? nil : .default) { copied = true }
+                withAnimation(reduceMotion || AuraStaticUI.enabled ? nil : .default) { copied = true }
                 try await Task.sleep(for: .seconds(1.5))
             } catch { return }
         }
@@ -82,98 +100,231 @@ struct NotePage: View {
             Button("清空", role: .destructive) { conversation.clear(in: directory) }
             Button("取消", role: .cancel) {}
         }
+        .alert("删除这篇笔记？", isPresented: $confirmDelete) {
+            Button("删除", role: .destructive) { onDelete?() }
+            Button("取消", role: .cancel) {}
+        } message: {
+            Text("相关笔记、问答和下载内容也会删除。此操作无法撤销。")
+        }
+        .sheet(isPresented: $showOutline) { outlineSheet }
         .fullScreenCover(item: $preview) { item in
             NoteGallery(items: document.screenshots, selected: item.id)
         }
     }
 
+    // MARK: 笔记面板
+
     private var note: some View {
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: 18) {
-                if let source = URL(string: info.webpageUrl), source.scheme == "https" {
-                    Link(destination: source) {
-                        Label {
-                            VStack(alignment: .leading, spacing: 3) {
-                                Text(info.title).font(.headline).foregroundStyle(.primary)
-                                Text([info.owner, Self.time(info.duration)].filter { !$0.isEmpty }.joined(separator: " · "))
-                                    .font(.subheadline).foregroundStyle(.secondary)
-                            }
-                        } icon: { Image(systemName: "play.circle.fill").font(.title2) }
+            LazyVStack(alignment: .leading, spacing: 16) {
+                hero
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(info.title)
+                        .font(.system(size: 22, weight: .semibold))
+                        .foregroundStyle(Aura.ink)
+                    HStack(spacing: 6) {
+                        if !info.owner.isEmpty {
+                            Text(info.owner)
+                            Text("·")
+                        }
+                        Text(JobVisuals.duration(info.duration)).monospacedDigit()
+                        if let styleID {
+                            Text("·")
+                            Text(StyleCatalog.name(for: styleID))
+                        }
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityHint("打开原视频")
+                    .font(.system(size: 13))
+                    .foregroundStyle(Aura.ink2)
                 }
                 if noAudio {
                     Label("该视频没有声音，已根据画面生成笔记", systemImage: "speaker.slash")
-                        .font(.callout).foregroundStyle(.secondary)
+                        .font(.system(size: 13))
+                        .foregroundStyle(Aura.ink2)
+                        .padding(12)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .auraSoft(radius: AuraRadius.small)
                 }
-                ForEach(Array(document.parts.enumerated()), id: \.offset) { _, part in
-                    switch part {
-                    case .markdown(let source): NoteMarkdown(source: source)
-                    case .formula(let latex): NoteFormula(latex: latex)
-                    case .screenshot(let item):
-                        Button { preview = item } label: { NotePhoto(item: item) }
-                            .buttonStyle(.plain)
-                            .accessibilityLabel(item.label)
-                            .accessibilityHint("全屏浏览原片截图")
-                    }
-                }
-                if document.parts.isEmpty { ContentUnavailableView("暂无笔记内容", systemImage: "doc.text") }
+                readingCard
+                caption
             }
-            .padding()
+            .padding(.horizontal, AuraSpace.page)
+            .padding(.top, 4)
+            .padding(.bottom, 28)
+        }
+        .scrollDismissesKeyboard(.interactively)
+    }
+
+    @ViewBuilder private var hero: some View {
+        let thumb = AuraThumb(url: info.cover, width: nil, radius: 16, maxPixel: 720,
+                              localFallback: directory.appending(path: "images/0.jpg"))
+            .overlay(alignment: .center) {
+                ZStack {
+                    Circle().fill(Aura.scrim.opacity(0.55)).frame(width: 46, height: 46)
+                    Image(systemName: "play.fill")
+                        .font(.system(size: 16, weight: .bold))
+                        .foregroundStyle(.white)
+                        .offset(x: 1)
+                }
+            }
+            .overlay(alignment: .bottomTrailing) {
+                if info.duration > 0 {
+                    AuraDurationBadge(text: JobVisuals.duration(info.duration)).padding(8)
+                }
+            }
+        if let source = URL(string: info.webpageUrl), source.scheme == "https" {
+            Button { openURL(source) } label: { thumb }
+                .buttonStyle(.plain)
+                .accessibilityLabel("打开原视频：\(info.title)")
+        } else {
+            thumb
         }
     }
 
-    @ViewBuilder private var outline: some View {
-        if document.topics.isEmpty {
-            ContentUnavailableView("暂无大纲", systemImage: "list.bullet.indent",
-                                   description: Text("这篇笔记中没有可折叠的标题或列表。"))
-        } else {
-            List(document.topics, children: \.children) { topic in
-                Text((try? AttributedString(markdown: topic.title)) ?? AttributedString(topic.title))
-                    .font(topic.children == nil ? .body : .headline)
-                    .textSelection(.enabled)
+    private var readingCard: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            ForEach(Array(document.parts.enumerated()), id: \.offset) { _, part in
+                switch part {
+                case .markdown(let source):
+                    NoteMarkdown(source: source)
+                case .formula(let latex):
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        NoteFormula(latex: latex)
+                    }
+                    .padding(.vertical, 10)
+                    .padding(.horizontal, 12)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .auraInset(radius: AuraRadius.control)
+                case .screenshot(let item):
+                    Button { preview = item } label: { NotePhoto(item: item) }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(item.label)
+                        .accessibilityHint("全屏浏览原片截图")
+                }
             }
-            .listStyle(.plain)
+            if document.parts.isEmpty {
+                ContentUnavailableView("暂无笔记内容", systemImage: "doc.text")
+            }
+        }
+        .padding(20)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background {
+            RoundedRectangle(cornerRadius: AuraRadius.card, style: .continuous).fill(Aura.surface)
+        }
+        .overlay {
+            RoundedRectangle(cornerRadius: AuraRadius.card, style: .continuous).strokeBorder(Aura.line, lineWidth: 1)
         }
     }
+
+    private var caption: some View {
+        HStack(spacing: 5) {
+            if let styleID { Text("\(StyleCatalog.name(for: styleID))风格") }
+            if styleID != nil { Text("·") }
+            Text(provider.model.isEmpty ? "未配置模型" : provider.model)
+            if let created {
+                Text("·")
+                Text(created.formatted(date: .abbreviated, time: .shortened))
+            }
+        }
+        .font(.system(size: 12))
+        .foregroundStyle(Aura.ink3)
+        .padding(.leading, 4)
+    }
+
+    // MARK: 原文面板（时间轴节点）
 
     @ViewBuilder private var transcriptList: some View {
         if let transcript, !transcript.segments.isEmpty {
-            List {
-                Section("共 \(transcript.segments.count) 条片段") {
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 14) {
+                    Text("共 \(transcript.segments.count) 条片段")
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundStyle(Aura.ink2)
                     ForEach(Array(transcript.segments.enumerated()), id: \.offset) { _, segment in
                         let seconds = segment.start.isFinite ? Int(max(0, min(segment.start, Double(Int32.max)))) : 0
-                        let layout = dynamicType.isAccessibilitySize
-                            ? AnyLayout(VStackLayout(alignment: .leading))
-                            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 14))
-                        layout {
-                            if var parts = URLComponents(string: info.webpageUrl), parts.scheme == "https",
-                               let url = videoLink(&parts, at: seconds) {
-                                Link(Self.time(seconds), destination: url)
-                                    .monospacedDigit().buttonStyle(.borderless)
+                        HStack(alignment: .top, spacing: 10) {
+                            Circle()
+                                .strokeBorder(Aura.accentText, lineWidth: 1.8)
+                                .frame(width: 9, height: 9)
+                                .padding(.top, 7)
+                            VStack(alignment: .leading, spacing: 4) {
+                                if let url = videoLink(at: seconds) {
+                                    Link(destination: url) {
+                                        Text(Self.time(seconds))
+                                            .font(.system(size: 12, weight: .semibold, design: .rounded))
+                                            .monospacedDigit()
+                                            .foregroundStyle(Aura.accentText)
+                                            .padding(.horizontal, 7)
+                                            .padding(.vertical, 2)
+                                            .background(Capsule().fill(Aura.accentTint))
+                                    }
                                     .accessibilityLabel("从 \(Self.time(seconds)) 播放原视频")
+                                }
+                                Text(segment.text)
+                                    .font(.system(size: 15))
+                                    .foregroundStyle(Aura.ink)
+                                    .textSelection(.enabled)
                             }
-                            Text(segment.text).textSelection(.enabled)
                         }
                     }
                 }
+                .padding(.horizontal, AuraSpace.page)
+                .padding(.top, 2)
+                .padding(.bottom, 28)
             }
-            .listStyle(.plain)
         } else if let text = transcript?.fullText, !text.isEmpty {
-            ScrollView { Text(text).textSelection(.enabled).padding() }
+            ScrollView {
+                Text(text)
+                    .font(.system(size: 15))
+                    .foregroundStyle(Aura.ink)
+                    .textSelection(.enabled)
+                    .padding(AuraSpace.page)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
         } else {
             ContentUnavailableView(noAudio ? "该视频没有声音" : "暂无转写内容",
                                    systemImage: noAudio ? "speaker.slash" : "captions.bubble",
                                    description: noAudio ? Text("笔记已根据画面识别生成。") : nil)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }
 
-    private func videoLink(_ parts: inout URLComponents, at seconds: Int) -> URL? {
+    private func videoLink(at seconds: Int) -> URL? {
+        guard var parts = URLComponents(string: info.webpageUrl), parts.scheme == "https" else { return nil }
         var items = parts.queryItems?.filter { $0.name != "t" } ?? []
         items.append(URLQueryItem(name: "t", value: String(seconds)))
         parts.queryItems = items
         return parts.url
+    }
+
+    // MARK: 目录
+
+    private var outlineSheet: some View {
+        NavigationStack {
+            Group {
+                if document.topics.isEmpty {
+                    ContentUnavailableView("暂无目录", systemImage: "list.bullet.indent",
+                                           description: Text("这篇笔记中没有可折叠的标题或列表。"))
+                } else {
+                    List(document.topics, children: \.children) { topic in
+                        Text((try? AttributedString(markdown: topic.title)) ?? AttributedString(topic.title))
+                            .font(topic.children == nil ? .body : .headline)
+                            .foregroundStyle(Aura.ink)
+                            .listRowBackground(Color.clear)
+                    }
+                    .listStyle(.plain)
+                    .scrollContentBackground(.hidden)
+                }
+            }
+            .auraPageBackground()
+            .navigationTitle("目录")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) { Button("完成") { showOutline = false } }
+            }
+        }
+        .presentationDetents([.medium, .large])
+        .presentationCornerRadius(AuraRadius.sheet)
+        .presentationDragIndicator(.visible)
     }
 
     static func time(_ seconds: Int) -> String {
