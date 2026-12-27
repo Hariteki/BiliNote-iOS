@@ -187,7 +187,10 @@ final class DeepFlowTests: XCTestCase {
             return
         }
         app.buttons["开始生成"].firstMatch.tap()
-        XCTAssertTrue(app.staticTexts[id].waitForExistence(timeout: 15), "任务未入队")
+        // 队列卡标题优先取解析后的视频标题（info.title），解析很快时 BV 号可能一闪而过；两者任一出现即算入队
+        let enqueued = app.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] %@ OR label CONTAINS[c] %@",
+                                                           id, titleHint)).firstMatch
+        XCTAssertTrue(enqueued.waitForExistence(timeout: 15), "任务未入队")
         shot(app, "\(shots)-20-enqueued")
 
         // 2) 入队即开始 → 等「暂停」出现，证明确实开跑了

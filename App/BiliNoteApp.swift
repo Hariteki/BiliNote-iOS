@@ -79,7 +79,18 @@ enum EnqueueOutcome: Equatable {
 
 @MainActor @Observable
 final class NoteLibrary {
-    private(set) var jobs: [NoteJob] = []
+    // 显式 access/withMutation（手写 @Observable 展开）：宏生成的观察在真机上未触发 SwiftUI 重绘，
+    // 导致任务运行中队列卡一直停在「待开始」、不显示阶段/进度/暂停（Phase A 回归，v0.3.5 修复，DeepFlow 真机 4/4）。
+    @ObservationIgnored private var _jobs: [NoteJob] = []
+    private(set) var jobs: [NoteJob] {
+        get {
+            access(keyPath: \.jobs)
+            return _jobs
+        }
+        set {
+            withMutation(keyPath: \.jobs) { _jobs = newValue }
+        }
+    }
     private(set) var insertions = 0
     private(set) var completed = 0
     private(set) var failures = 0
