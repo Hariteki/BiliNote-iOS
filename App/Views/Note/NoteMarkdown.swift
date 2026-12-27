@@ -87,3 +87,28 @@ private struct InlineMath: ImageProvider, InlineImageProvider {
         images[url.path] ?? Image(systemName: "photo")
     }
 }
+
+/// 供 TextKit 阅读器（`NoteReader`）使用的公式位图渲染：返回图像 + 基线度量。
+struct RenderedFormula {
+    let image: UIImage
+    let ascent: CGFloat
+    let descent: CGFloat
+}
+
+enum FormulaImageRenderer {
+    @MainActor
+    static func render(_ latex: String, fontSize: CGFloat, scheme: ColorScheme,
+                       mode: MTMathUILabelMode, color: UIColor? = nil) -> RenderedFormula? {
+        let formula = latex.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !formula.isEmpty else { return nil }
+        let traits = UITraitCollection(userInterfaceStyle: scheme == .dark ? .dark : .light)
+        let textColor = color ?? UIColor(Aura.ink).resolvedColor(with: traits)
+        var renderer = MathImage(latex: formula, fontSize: fontSize, textColor: textColor, labelMode: mode)
+        let result = renderer.asImage()
+        guard let image = result.1 else { return nil }
+        let info = result.2
+        return RenderedFormula(image: image,
+                               ascent: info?.ascent ?? image.size.height * 0.8,
+                               descent: info?.descent ?? image.size.height * 0.2)
+    }
+}

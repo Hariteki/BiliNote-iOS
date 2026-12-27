@@ -23,11 +23,9 @@ struct NotePage: View {
     @State private var showOutline = false
     /// 目录点选后待执行的跳转目标（等 sheet 收起再滚动，避免滚动与转场打架）
     @State private var outlineTarget: Int?
-    @State private var jumpTarget: Int?
+    @State private var jumpRequest: NoteJumpRequest?
     @State private var jumps = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.dynamicTypeSize) private var dynamicType
-    @Environment(\.openURL) private var openURL
 
     private let segments: [AuraSegmentItem] = [
         .init(id: "笔记", title: "笔记", symbol: "doc.richtext"),
@@ -124,161 +122,27 @@ struct NotePage: View {
     private func applyOutlineJump() {
         guard let target = outlineTarget else { return }
         outlineTarget = nil
-        jumpTarget = target
+        guard let index = document.outline.firstIndex(where: { $0.id == target }) else { return }
+        let serial = (jumpRequest?.serial ?? 0) + 1
+        jumpRequest = NoteJumpRequest(heading: index, serial: serial)
+        jumps += 1
     }
 
-    // MARK: 笔记面板
+    // MARK: 笔记面板（单 TextKit 文本流，原生跨段选择）
 
     private var note: some View {
-        ScrollViewReader { proxy in
-            ScrollView {
-                // 用 VStack 而非 LazyVStack：目录需要 scrollTo 定位到阅读卡内部的章节锚点，
-                // 且阅读卡本身已是全量渲染，懒加载没有收益。
-                VStack(alignment: .leading, spacing: 16) {
-                    hero
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text(info.title)
-                            .font(.system(size: 22, weight: .semibold))
-                            .foregroundStyle(Aura.ink)
-                        HStack(spacing: 6) {
-                            if !info.owner.isEmpty {
-                                Text(info.owner)
-                                Text("·")
-                            }
-                            Text(JobVisuals.duration(info.duration)).monospacedDigit()
-                            if let styleID {
-                                Text("·")
-                                Text(StyleCatalog.name(for: styleID))
-                            }
-                        }
-                        .font(.system(size: 13))
-                        .foregroundStyle(Aura.ink2)
-                    }
-                    if noAudio {
-                        Label("该视频没有声音，已根据画面生成笔记", systemImage: "speaker.slash")
-                            .font(.system(size: 13))
-                            .foregroundStyle(Aura.ink2)
-                            .padding(12)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .auraSoft(radius: AuraRadius.small)
-                    }
-                    readingBody
-                    caption
-                }
-                .padding(.horizontal, AuraSpace.page)
-                .padding(.top, 4)
-                .padding(.bottom, 28)
-            }
-            .scrollDismissesKeyboard(.interactively)
-            .onChange(of: jumpTarget) { _, target in
-                guard let target else { return }
-                withAnimation(reduceMotion || AuraStaticUI.enabled ? nil : .easeInOut(duration: 0.28)) {
-                    proxy.scrollTo(target, anchor: .top)
-                }
-                jumpTarget = nil
-                jumps += 1
-            }
-        }
-    }
-
-    @ViewBuilder private var hero: some View {
-        let thumb = AuraThumb(url: info.cover, width: nil, radius: 16, maxPixel: 720,
-                              localFallback: directory.appending(path: "images/0.jpg"))
-            .overlay(alignment: .center) {
-                ZStack {
-                    Circle().fill(Aura.scrim.opacity(0.55)).frame(width: 46, height: 46)
-                    Image(systemName: "play.fill")
-                        .font(.system(size: 16, weight: .bold))
-                        .foregroundStyle(.white)
-                        .offset(x: 1)
-                }
-            }
-            .overlay(alignment: .bottomTrailing) {
-                if info.duration > 0 {
-                    AuraDurationBadge(text: JobVisuals.duration(info.duration)).padding(8)
-                }
-            }
-        if let source = URL(string: info.webpageUrl), source.scheme == "https" {
-            Button { openURL(source) } label: { thumb }
-                .buttonStyle(.plain)
-                .accessibilityLabel("打开原视频：\(info.title)")
-        } else {
-            thumb
-        }
-    }
-
-    /// 正文直接铺在画布上，不再包一层大圆角卡片：左右与标题、封面同宽（仅 AuraSpace.page），
-    /// 避免卡片内距叠加导致文字离屏幕边缘过远；引用 / 代码 / 公式 / 截图仍各自保留内嵌块底色。
-    private var readingBody: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            ForEach(Array(document.blocks.enumerated()), id: \.element.id) { index, block in
-                blockView(block, isFirst: index == 0)
-            }
-            if document.blocks.isEmpty {
-                ContentUnavailableView("暂无笔记内容", systemImage: "doc.text")
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    /// 正文块：Markdown / 公式 / 截图。块的 `.id` 就是目录章节锚点（`Heading.id`）。
-    @ViewBuilder private func blockView(_ block: NoteDocument.Block, isFirst: Bool) -> some View {
-        Group {
-            switch block.part {
-            case .markdown(let source):
-                NoteMarkdown(source: source)
-            case .formula(let latex):
-                ScrollView(.horizontal, showsIndicators: false) {
-                    NoteFormula(latex: latex)
-                }
-                .padding(.vertical, 10)
-                .padding(.horizontal, 12)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .auraInset(radius: AuraRadius.inset)
-            case .screenshot(let item):
-                Button { preview = item } label: {
-                    NotePhoto(item: item)
-                        .clipShape(RoundedRectangle(cornerRadius: AuraRadius.small, style: .continuous))
-                        .overlay {
-                            RoundedRectangle(cornerRadius: AuraRadius.small, style: .continuous)
-                                .strokeBorder(Aura.line, lineWidth: 1)
-                        }
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(item.label)
-                .accessibilityHint("全屏浏览原片截图")
-            }
-        }
-        .padding(.top, isFirst ? 0 : gapBefore(block))
-        .id(block.id)
-    }
-
-    /// 块前间距与主题口径一致：章节块用该级标题的上边距（28 / 26 / 20 / 18 / 16 / 16），
-    /// 其余块用 12（`NoteDocument.blockGap`），这样按标题切块后视觉节奏与整段 Markdown 相同。
-    private func gapBefore(_ block: NoteDocument.Block) -> CGFloat {
-        guard let level = block.heading?.level else { return NoteDocument.blockGap }
-        switch level {
-        case 1: return 28
-        case 2: return 26
-        case 3: return 20
-        case 4: return 18
-        default: return 16
-        }
-    }
-
-    private var caption: some View {
-        HStack(spacing: 5) {
-            if let styleID { Text("\(StyleCatalog.name(for: styleID))风格") }
-            if styleID != nil { Text("·") }
-            Text(provider.model.isEmpty ? "未配置模型" : provider.model)
-            if let created {
-                Text("·")
-                Text(created.formatted(date: .abbreviated, time: .shortened))
-            }
-        }
-        .font(.system(size: 12))
-        .foregroundStyle(Aura.ink3)
-        .padding(.leading, 4)
+        NoteReaderView(
+            markdown: markdown,
+            info: info,
+            directory: directory,
+            noAudio: noAudio,
+            provider: provider,
+            created: created,
+            styleID: styleID,
+            screenshots: document.screenshots,
+            jumpRequest: jumpRequest,
+            preview: $preview
+        )
     }
 
     // MARK: 原文面板（时间轴节点）
