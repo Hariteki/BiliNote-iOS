@@ -40,24 +40,24 @@ enum Aura {
     static var ink2: Color { dyn("#3F4B62", "#A9B1C4") }
     static var ink3: Color { dyn("#5C6880", "#838DA6") }
 
-    // 强调（v2.10 用户定稿：浅色「晴空晚霞」+ 深色独立「夜航蓝」，accentFill 按深浅各一套）
-    // 浅色渐变三端对白字：2.50 / 3.04 / 4.11（用户指定高明度天蓝，白字对比低于 4.5，已确认）；accentText #369DEC 对 surface 2.77 / canvas 2.66 / sunken 2.40 / 13% tint 2.45
-    // 深色渐变三端对白字：4.56 / 5.05 / 5.21；accentText #A3C1F5 对 surface 8.69 / tint 6.53
-    static var accentText: Color { dyn("#369DEC", "#A3C1F5") }
-    static var accentTint: Color { dyn("#369DEC", "#A3C1F5").opacity(0.13) }
+    // 强调（v2.11 用户工作台定稿：浅色「晴空霞光」+ 深色「夜航蓝」双套，accentFill 按深浅各一套）
+    // 浅色渐变三端对白字：1.63 / 3.07 / 3.08（用户指定高明度浅天蓝→紫渐变，白字对比低于 4.5，已确认）；accentText #3A58CF 对 surface 5.73 / canvas 5.50 / sunken 4.96 / 13% tint 4.76
+    // 深色渐变三端对白字：3.38 / 5.39 / 3.90；accentText #85B1FF 对 surface 7.35 / tint 5.68
+    static var accentText: Color { dyn("#3A58CF", "#85B1FF") }
+    static var accentTint: Color { dyn("#3A58CF", "#85B1FF").opacity(0.13) }
     static let accentFill = LinearGradient(
         colors: [
-            dyn("#54A8FD", "#3E6CF0"),   // 起点：浅 晴空天蓝 H210 S98 L66（白字 2.50）/ 深 夜航蓝 H224 S86 L59（白字 4.56）
-            dyn("#5492FD", "#465FF0"),   // 中段：浅 海蓝 H218 S98 L66（白字 3.04）/ 深 靛蓝 H231 S85 L61（白字 5.05）
-            dyn("#5470FD", "#4F5AEE"),   // 终点：浅 暮蓝紫 H230 S98 L66（白字 4.11）/ 深 夜紫 H236 S82 L62（白字 5.21）
+            dyn("#83D5FC", "#678EC1"),   // 起点：浅 浅天蓝 H199 S95 L75（白字 1.63）/ 深 雾蓝 H214 S42 L58（白字 3.38）
+            dyn("#5392F9", "#3567C5"),   // 中段：浅 晴空蓝 H217 S93 L65（白字 3.07）/ 深 海蓝 H219 S58 L49（白字 5.39）
+            dyn("#8387FB", "#3B89B0"),   // 终点：浅 长春花紫 H238 S94 L75（白字 3.08）/ 深 青蓝 H200 S50 L46（白字 3.90）
         ],
         startPoint: .topLeading, endPoint: .bottomTrailing
     )
 
-    // 语义色（点/填充，v2.6 橙红提亮：Apple systemOrange #FF9500 / systemRed #FF3B30，饱和度 100%；深色 #FFB340 / #FF453A）
-    static var success: Color { dyn("#30A46C", "#7DCAA6") }
+    // 语义色（点/填充，v2.11 用户定稿：成功 #33D787 提亮、橙 #FF9500、红 #F36159；深色 #7DCAA6 / #FFB340 / #F76B64）
+    static var success: Color { dyn("#33D787", "#7DCAA6") }
     static var warn: Color { dyn("#FF9500", "#FFB340") }
-    static var danger: Color { dyn("#FF3B30", "#FF453A") }
+    static var danger: Color { dyn("#F36159", "#F76B64") }
 
     // 语义文字色（浅色对 surface ≥5.3 / 10% tint ≥4.8 / sunken ≥4.5；深色 ≥6.0）
     // warnText #AD4A06：surface 5.30 / sunken 4.59 / 10% tint 4.91；dangerText #C41C1C：5.65 / 4.89 / 4.95
