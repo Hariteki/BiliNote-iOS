@@ -1,13 +1,16 @@
 import MarkdownUI
 import SwiftUI
 
-/// 「Aura 阅读」Markdown 主题（v2.2 笔记专项美化）。
+/// 「Aura 阅读」Markdown 主题（v2.2 笔记专项美化，2026-12-28 改为纯排版层级）。
 ///
 /// 参考主流 Markdown 文档软件（Typora 主题体系 / Bear / iA Writer / GitHub）的通用做法：
 /// - 阅读优先：正文继承系统 Body（随 Dynamic Type 缩放）+ 舒展行距，段距 14pt；
-/// - 层级靠字号、字重、间距而非花哨装饰：H1 极光短线、H2 左侧极光竖条、H3–H6 纯字重分层；
-/// - 引用 = 左侧强调条 + accentTint 软底卡；代码块 = 圆角卡片 + 语言标签；表格 = 表头底色 + 斑马纹 + 圆角外框；
-/// - 强调色只给「链接 / 行内代码 / 列表标记 / 引用条 / 分隔点」，正文保持 ink 黑度。
+/// - **层级不靠装饰线**：无 H1 短线、无 H2 竖条、无引用竖条；只用 字号 × 字重 × 文字颜色 分层：
+///   H1 ink Bold 1.70em → H2 ink Bold 1.34em → H3 ink Semibold 1.14em → H4 ink2 Semibold 1.02em
+///   → H5 ink2 Semibold 0.92em → H6 ink3 Semibold 0.86em；
+/// - 引用 = accentTint 软底卡 + 描边，文字降为 ink2（不再加左侧强调条）；
+/// - 代码块 = 圆角卡片 + 语言标签；表格 = 表头底色 + 斑马纹 + 圆角外框；
+/// - 强调色只给「链接 / 行内代码 / 列表标记 / 任务勾选 / 分隔点」，正文与标题保持 ink 黑度。
 /// Swift 6 严格并发下，MarkdownUI 的 block 构建闭包是非隔离的：这里统一把样式交给小的 `View` 包装类型，
 /// 在它们的 `body`（MainActor）里再调用 SwiftUI 修饰器。
 extension Theme {
@@ -58,17 +61,15 @@ extension Theme {
 private struct AuraMDHeading1: View {
     let label: BlockConfiguration.Label
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Capsule().fill(Aura.accentFill).frame(width: 30, height: 4)
-            label
-                .fixedSize(horizontal: false, vertical: true)
-                .relativeLineSpacing(.em(0.08))
-                .markdownTextStyle {
-                    FontWeight(.bold)
-                    FontSize(.em(1.62))
-                }
-        }
-        .markdownMargin(top: 24, bottom: 14)
+        label
+            .fixedSize(horizontal: false, vertical: true)
+            .relativeLineSpacing(.em(0.06))
+            .markdownTextStyle {
+                ForegroundColor(Aura.ink)
+                FontWeight(.bold)
+                FontSize(.em(1.7))
+            }
+            .markdownMargin(top: 28, bottom: 16)
     }
 }
 
@@ -77,21 +78,13 @@ private struct AuraMDHeading2: View {
     var body: some View {
         label
             .fixedSize(horizontal: false, vertical: true)
-            .relativeLineSpacing(.em(0.1))
+            .relativeLineSpacing(.em(0.08))
             .markdownTextStyle {
+                ForegroundColor(Aura.ink)
                 FontWeight(.bold)
-                FontSize(.em(1.3))
+                FontSize(.em(1.34))
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.leading, 14)          // 4pt 竖条 + 10pt 间距
-            .overlay(alignment: .leading) {
-                // 竖条高度跟随标题行高、上下各收 3pt，避免原来固定 minHeight 造成的上下不对称
-                Capsule()
-                    .fill(Aura.accentFill)
-                    .frame(width: 4)
-                    .padding(.vertical, 3)
-            }
-            .markdownMargin(top: 24, bottom: 10)
+            .markdownMargin(top: 26, bottom: 10)
     }
 }
 
@@ -100,10 +93,11 @@ private struct AuraMDHeading3: View {
     var body: some View {
         label
             .fixedSize(horizontal: false, vertical: true)
-            .relativeLineSpacing(.em(0.1))
+            .relativeLineSpacing(.em(0.08))
             .markdownTextStyle {
+                ForegroundColor(Aura.ink)
                 FontWeight(.semibold)
-                FontSize(.em(1.12))
+                FontSize(.em(1.14))
             }
             .markdownMargin(top: 20, bottom: 8)
     }
@@ -114,8 +108,12 @@ private struct AuraMDHeading4: View {
     var body: some View {
         label
             .fixedSize(horizontal: false, vertical: true)
-            .markdownTextStyle { FontWeight(.semibold) }
-            .markdownMargin(top: 16, bottom: 6)
+            .markdownTextStyle {
+                ForegroundColor(Aura.ink2)
+                FontWeight(.semibold)
+                FontSize(.em(1.02))
+            }
+            .markdownMargin(top: 18, bottom: 6)
     }
 }
 
@@ -125,11 +123,11 @@ private struct AuraMDHeading5: View {
         label
             .fixedSize(horizontal: false, vertical: true)
             .markdownTextStyle {
+                ForegroundColor(Aura.ink2)
                 FontWeight(.semibold)
                 FontSize(.em(0.92))
-                ForegroundColor(Aura.ink2)
             }
-            .markdownMargin(top: 14, bottom: 6)
+            .markdownMargin(top: 16, bottom: 6)
     }
 }
 
@@ -139,11 +137,11 @@ private struct AuraMDHeading6: View {
         label
             .fixedSize(horizontal: false, vertical: true)
             .markdownTextStyle {
-                FontWeight(.semibold)
-                FontSize(.em(0.85))
                 ForegroundColor(Aura.ink3)
+                FontWeight(.semibold)
+                FontSize(.em(0.86))
             }
-            .markdownMargin(top: 14, bottom: 4)
+            .markdownMargin(top: 16, bottom: 4)
     }
 }
 
@@ -163,21 +161,17 @@ private struct AuraMDBlockquote: View {
     let label: BlockConfiguration.Label
     var body: some View {
         label
-            .markdownTextStyle { ForegroundColor(Aura.ink2) }
+            // 无左侧竖条：引用靠「文字降为 ink2 + 略带字重的 medium」与正文区分，底色仍为 accentTint 软卡
+            .markdownTextStyle {
+                ForegroundColor(Aura.ink2)
+                FontWeight(.medium)
+            }
             .frame(maxWidth: .infinity, alignment: .leading)
             .fixedSize(horizontal: false, vertical: true)
-            // 上下对称 12；左 15（3pt 竖条 + 12 间距）；右 14
+            // 四边对称内距：上下 12、左右 14
             .padding(.vertical, 12)
-            .padding(.leading, 15)
-            .padding(.trailing, AuraSpace.inset)
+            .padding(.horizontal, AuraSpace.inset)
             .background(RoundedRectangle(cornerRadius: AuraRadius.inset, style: .continuous).fill(Aura.accentTint))
-            .overlay(alignment: .leading) {
-                // 竖条内收 13pt：两端为圆头，不再被卡片大圆角裁成月牙
-                Capsule()
-                    .fill(Aura.accentFill)
-                    .frame(width: 3)
-                    .padding(.vertical, 13)
-            }
             .overlay {
                 RoundedRectangle(cornerRadius: AuraRadius.inset, style: .continuous)
                     .strokeBorder(Aura.accentText.opacity(0.14), lineWidth: 1)

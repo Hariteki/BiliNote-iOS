@@ -146,3 +146,20 @@
 | 15 | `FavoriteVideosPage` 底部 CTA | 系统 `.glassProminent` 与全局主按钮语言不一致、无页边距 | 改 `AuraPrimaryButtonStyle` + 左右 20 / 上 8 / 下 10 |
 
 - 验证：Markdown 规范预览（单段引用 / 多段引用+列表、H1–H6、表格、代码有/无语言、分隔线，浅深 4 张）；`ScreenTests` 15 张重拍；模拟器 57 单测 + 2 UI 冒烟全绿（深测 4 项跳过）；Release arm64 免签通过、改动文件零警告；截图已本地归档（未随仓库发布）。
+
+### 排版层级修订（2026-12-28，去除装饰线）
+
+去掉 Markdown 主题里的装饰短线（H1 顶部短线 / H2 左侧竖条 / 引用块左侧竖条），改为纯「字号 × 字重 × 文字颜色」的分层方案。
+
+| 层级 | 之前（带装饰线） | 现在（纯排版） |
+|---|---|---|
+| H1 | 上方 30×4 极光短线 + 1.62em Bold | **ink · Bold · 1.70em**（上 28 / 下 16） |
+| H2 | 左侧 4pt 极光竖条 + 1.3em Bold | **ink · Bold · 1.34em**（上 26 / 下 10） |
+| H3 | 1.12em Semibold | **ink · Semibold · 1.14em**（上 20 / 下 8） |
+| H4 | 1em Semibold（ink） | **ink2 · Semibold · 1.02em**（上 18 / 下 6） |
+| H5 | 0.92em Semibold（ink2） | ink2 · Semibold · 0.92em（上 16 / 下 6） |
+| H6 | 0.85em Semibold（ink3） | ink3 · Semibold · 0.86em（上 16 / 下 4） |
+| 引用块 | 左侧 3pt 竖条胶囊 + accentTint 卡 | **去掉竖条**；保留 accentTint 软卡 + 1px 描边，文字 **ink2 · Medium**，四边对称内距（上下 12 / 左右 14） |
+
+- H1–H3 纯 ink 靠字号/字重分层；H4–H6 逐级降为 ink2 / ink3，形成颜色层级；强调色只保留在链接 / 行内代码 / 列表标记 / 任务勾选 / 分隔点。
+- 验证：临时主题预览（单段引用、多段引用+列表、H1–H6、表格、代码、分隔线，浅/深 4 张，已删测试）；`ScreenTests` 重拍；全量测试与 Release arm64 构建通过。
