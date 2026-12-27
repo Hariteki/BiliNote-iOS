@@ -53,15 +53,17 @@ enum Aura {
         startPoint: .topLeading, endPoint: .bottomTrailing
     )
 
-    // 语义色（点/填充）：莫兰迪化的柔和绿 / 蜂蜜 / 陶土红
+    // 语义色（点/填充，v2.6 橙红提亮：Apple systemOrange #FF9500 / systemRed #FF3B30，饱和度 100%；深色 #FFB340 / #FF453A）
     static var success: Color { dyn("#30A46C", "#7DCAA6") }
-    static var warn: Color { dyn("#D4A35C", "#DFBB86") }
-    static var danger: Color { dyn("#D37069", "#E09690") }
+    static var warn: Color { dyn("#FF9500", "#FFB340") }
+    static var danger: Color { dyn("#FF3B30", "#FF453A") }
 
-    // 语义文字色（浅色对 surface ≥5.3 / 10% tint ≥4.8 / sunken ≥4.5；深色 ≥6.7）
+    // 语义文字色（浅色对 surface ≥5.3 / 10% tint ≥4.8 / sunken ≥4.5；深色 ≥6.0）
+    // warnText #AD4A06：surface 5.30 / sunken 4.59 / 10% tint 4.91；dangerText #C41C1C：5.65 / 4.89 / 4.95
+    // 深色 #FFB340：surface 8.89 / tint 7.29；#FF7A70：surface 6.25 / tint 5.63
     static var successText: Color { dyn("#236F4F", "#7DCAA6") }
-    static var warnText: Color { dyn("#8B5F23", "#DFBB86") }
-    static var dangerText: Color { dyn("#A94942", "#E09690") }
+    static var warnText: Color { dyn("#AD4A06", "#FFB340") }
+    static var dangerText: Color { dyn("#C41C1C", "#FF7A70") }
 
     // 线条 / 遮罩
     static var line: Color { dyn("#101522", "#FFFFFF").opacity(0.07) }
