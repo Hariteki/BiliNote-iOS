@@ -53,3 +53,4 @@
 - 转码输出统一 16 kHz 单声道 AAC（32 kbps，语音场景够用、分片更小）；仅 AAC 源音轨走无损直通，直通失败自动回落重编码。
 - `ASRAudio.chunks` 改为先经 AVMutableComposition 把目标区间平移到零点再转码，保证分片时间轴连续（与旧的 ExportSession timeRange 行为一致）。
 - 工程新增 git 版本控制：`v0.1-baseline` 为外部 AI 交付原样基线。
+- **模拟器 UI 冒烟（P0-3 的模拟器部分）**：新增 `UITests/SimulatorSmokeTests.swift`（target `BiliNoteUITests`，已接入默认 scheme）。`testWalkthrough`：真实启动 App → 首次引导「稍后设置」→ 四 Tab 存在 → 入队 `BV1GJ411x7h7` → 未配模型点「开始」出提示且任务保留 → 删除回空态 → 历史空态 → 收藏未登录态 + 打开登录面板（真实拉到二维码）→ 设置页。`testSettingsSubpages`：逐个进入 AI 模型/生成设置/音频转写/后台与通知/存储空间/关于 子页并返回。浅色、深色两轮均通过（各 2 用例），过程截图经 XCTAttachment + xcresulttool 导出。真机冒烟（P0-3 本体）仍待人工执行。

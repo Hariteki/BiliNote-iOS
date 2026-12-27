@@ -83,6 +83,19 @@ targets:
         embed: false
         codeSign: false
 
+  BiliNoteUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - UITests
+    settings:
+      base:
+        TARGETED_DEVICE_FAMILY: "1"
+        PRODUCT_BUNDLE_IDENTIFIER: com.hariteki.bilinote.uitests
+        GENERATE_INFOPLIST_FILE: "YES"
+    dependencies:
+      - target: BiliNote
+
 schemes:
   BiliNote:
     build:
@@ -94,3 +107,4 @@ schemes:
       config: Debug
       targets:
         - BiliNoteTests
+        - BiliNoteUITests

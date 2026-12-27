@@ -50,6 +50,17 @@
                ReferencedContainer = "container:BiliNote.xcodeproj">
             </BuildableReference>
          </TestableReference>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "A769DCCAFE12D9EA67FDD620"
+               BuildableName = "BiliNoteUITests.xctest"
+               BlueprintName = "BiliNoteUITests"
+               ReferencedContainer = "container:BiliNote.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
       </Testables>
       <CommandLineArguments>
       </CommandLineArguments>

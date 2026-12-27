@@ -45,6 +45,7 @@
 		8ADBA3DB799877FE6A912492 /* Util.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4EA52D9DC740595078C1C77 /* Util.swift */; };
 		8BFF2959DE34EA2D803021BD /* BiliApi.swift in Sources */ = {isa = PBXBuildFile; fileRef = D269D9F4A1903BF3EE181BF5 /* BiliApi.swift */; };
 		8C1137FDF7AA4795816A0ED3 /* BiliNoteApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = EF7958C1EF9546364A92CAC2 /* BiliNoteApp.swift */; };
+		927F4DC6646D2FA390903500 /* SimulatorSmokeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0597BFE19B5D0055AF8CC49 /* SimulatorSmokeTests.swift */; };
 		976AA33A2503CFEE55666364 /* Postprocess.swift in Sources */ = {isa = PBXBuildFile; fileRef = 955DDDB63E72D6A0C75D8BDC /* Postprocess.swift */; };
 		97ACB2068CBE1D56B22EC90D /* TaskEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3AF3E4BB46C5B789D6B747FF /* TaskEngine.swift */; };
 		992957E667F7CBA1954BBE70 /* WidgetProgress.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A11A3F8A0EDAF8977AD8F8B /* WidgetProgress.swift */; };
@@ -86,6 +87,13 @@
 			proxyType = 1;
 			remoteGlobalIDString = 8B11AE6DC9FA7D610EC3ED8C;
 			remoteInfo = BiliNoteWidget;
+		};
+		6F6B3C891825CC6F30887A10 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = D9CEB1E44C3CBFA453B779AA /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = FF4367B56B1A5A35480D5476;
+			remoteInfo = BiliNote;
 		};
 		FAFD21CB2AA424828290CD7C /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -173,6 +181,7 @@
 		C226ECBA1A9FEDFA835C9E12 /* NoteDocument.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteDocument.swift; sourceTree = "<group>"; };
 		C47CE0F2B213CB0DD012F474 /* SherpaSmokeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SherpaSmokeTests.swift; sourceTree = "<group>"; };
 		C72AABC3428B352341C626DE /* ProgressSnapshot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProgressSnapshot.swift; sourceTree = "<group>"; };
+		D0597BFE19B5D0055AF8CC49 /* SimulatorSmokeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SimulatorSmokeTests.swift; sourceTree = "<group>"; };
 		D269D9F4A1903BF3EE181BF5 /* BiliApi.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BiliApi.swift; sourceTree = "<group>"; };
 		D376562F3C1E7B75977438F5 /* BiliNoteWidget.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = BiliNoteWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		D4EA52D9DC740595078C1C77 /* Util.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Util.swift; sourceTree = "<group>"; };
@@ -182,6 +191,7 @@
 		DC371DF90FE69383F93799C6 /* BCutASR.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BCutASR.swift; sourceTree = "<group>"; };
 		E0DEE2240A17C1092D2ABE6B /* SettingsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsTests.swift; sourceTree = "<group>"; };
 		E548110AF295ACADBB7A6DD2 /* CloudASR.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudASR.swift; sourceTree = "<group>"; };
+		EC1AD72746E4201D9332C31D /* BiliNoteUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = BiliNoteUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		ED8D7CF87125C4F30083472D /* SherpaOnnxC.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; name = SherpaOnnxC.xcframework; path = Vendor/SherpaOnnxC.xcframework; sourceTree = "<group>"; };
 		EF7958C1EF9546364A92CAC2 /* BiliNoteApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BiliNoteApp.swift; sourceTree = "<group>"; };
 		F0BC5B9D86ED5065884A510D /* silero_vad.onnx */ = {isa = PBXFileReference; path = silero_vad.onnx; sourceTree = "<group>"; };
@@ -358,6 +368,14 @@
 			path = Pipeline;
 			sourceTree = "<group>";
 		};
+		C23A45FAC02A11FAFE704F02 /* UITests */ = {
+			isa = PBXGroup;
+			children = (
+				D0597BFE19B5D0055AF8CC49 /* SimulatorSmokeTests.swift */,
+			);
+			path = UITests;
+			sourceTree = "<group>";
+		};
 		C5B3F030D535E5B95CD0B67D /* Widget */ = {
 			isa = PBXGroup;
 			children = (
@@ -385,6 +403,7 @@
 			children = (
 				16664EB1F713C0AFCCE1F862 /* BiliNote.app */,
 				9C669D2E7F8360AD3E99B26E /* BiliNoteTests.xctest */,
+				EC1AD72746E4201D9332C31D /* BiliNoteUITests.xctest */,
 				D376562F3C1E7B75977438F5 /* BiliNoteWidget.appex */,
 			);
 			name = Products;
@@ -410,6 +429,7 @@
 				94BE003D83BCD607DDF9256D /* Shared */,
 				FCB48B047E194B4C1001CC1E /* TestResources */,
 				004358154AF8CAC9A3B9EA34 /* Tests */,
+				C23A45FAC02A11FAFE704F02 /* UITests */,
 				C5B3F030D535E5B95CD0B67D /* Widget */,
 				4E55628B2A8D79C05502CEC9 /* Frameworks */,
 				CC196F4E890B235789445665 /* Products */,
@@ -474,6 +494,24 @@
 			productReference = D376562F3C1E7B75977438F5 /* BiliNoteWidget.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
+		A769DCCAFE12D9EA67FDD620 /* BiliNoteUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 60C5F035528D97D1713A7AAA /* Build configuration list for PBXNativeTarget "BiliNoteUITests" */;
+			buildPhases = (
+				64416D87475462A8A0614351 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				D86ABBDC285A9942761DC0CD /* PBXTargetDependency */,
+			);
+			name = BiliNoteUITests;
+			packageProductDependencies = (
+			);
+			productName = BiliNoteUITests;
+			productReference = EC1AD72746E4201D9332C31D /* BiliNoteUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 		FF4367B56B1A5A35480D5476 /* BiliNote */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = ADA7F8ED4BC6F4CCAA559368 /* Build configuration list for PBXNativeTarget "BiliNote" */;
@@ -513,6 +551,10 @@
 					8B11AE6DC9FA7D610EC3ED8C = {
 						ProvisioningStyle = Automatic;
 					};
+					A769DCCAFE12D9EA67FDD620 = {
+						ProvisioningStyle = Automatic;
+						TestTargetID = FF4367B56B1A5A35480D5476;
+					};
 					FF4367B56B1A5A35480D5476 = {
 						ProvisioningStyle = Automatic;
 					};
@@ -538,6 +580,7 @@
 			targets = (
 				FF4367B56B1A5A35480D5476 /* BiliNote */,
 				299DFD4727D1B29C6FB5216E /* BiliNoteTests */,
+				A769DCCAFE12D9EA67FDD620 /* BiliNoteUITests */,
 				8B11AE6DC9FA7D610EC3ED8C /* BiliNoteWidget */,
 			);
 		};
@@ -570,6 +613,14 @@
 			files = (
 				D2A43F6DE8FE75F5879EA07C /* BiliNoteWidget.swift in Sources */,
 				BAB62F9BC72DE633EE7F0F4B /* ProgressSnapshot.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		64416D87475462A8A0614351 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				927F4DC6646D2FA390903500 /* SimulatorSmokeTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -653,6 +704,11 @@
 			isa = PBXTargetDependency;
 			target = FF4367B56B1A5A35480D5476 /* BiliNote */;
 			targetProxy = FAFD21CB2AA424828290CD7C /* PBXContainerItemProxy */;
+		};
+		D86ABBDC285A9942761DC0CD /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = FF4367B56B1A5A35480D5476 /* BiliNote */;
+			targetProxy = 6F6B3C891825CC6F30887A10 /* PBXContainerItemProxy */;
 		};
 		F471A2FB130628EC4B857DE2 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
@@ -769,6 +825,23 @@
 			};
 			name = Debug;
 		};
+		3D6F4F20356C1E4765BBC2C6 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.hariteki.bilinote.uitests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = BiliNote;
+			};
+			name = Debug;
+		};
 		4BA3D11B9BB239989E50EC93 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -874,6 +947,23 @@
 			};
 			name = Release;
 		};
+		70B803928D7BD2FCE2BCA3E4 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.hariteki.bilinote.uitests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = BiliNote;
+			};
+			name = Release;
+		};
 		7418DA444780D2F27A8AD5B8 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -925,6 +1015,15 @@
 			buildConfigurations = (
 				501248B062CA241CC0BF3C64 /* Debug */,
 				570134A2C370C061509E2B5F /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		60C5F035528D97D1713A7AAA /* Build configuration list for PBXNativeTarget "BiliNoteUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				3D6F4F20356C1E4765BBC2C6 /* Debug */,
+				70B803928D7BD2FCE2BCA3E4 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;
