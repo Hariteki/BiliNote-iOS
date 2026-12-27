@@ -124,13 +124,12 @@ struct AuraBackground: View {
             if scheme == .light {
                 GeometryReader { geo in
                     let w = geo.size.width
+                    // 光斑铺满整个几何空间（不再套固定高度的 frame / offset）：
+                    // 圆形渐变在半径外自然衰减为透明，避免被矩形边界硬截断出水平分界线。
                     RadialGradient(colors: [Color(hex: "#FFB1A8").opacity(0.13), .clear],
                                    center: .topLeading, startRadius: 0, endRadius: w * 0.85)
-                    .frame(width: w, height: 320)
                     RadialGradient(colors: [Color(hex: "#0AADFF").opacity(0.18), .clear],
-                                   center: .topTrailing, startRadius: 0, endRadius: w * 0.6)
-                    .frame(width: w, height: 240)
-                    .offset(y: 40)
+                                   center: UnitPoint(x: 1, y: 0.048), startRadius: 0, endRadius: w * 0.6)
                 }
             }
         }
