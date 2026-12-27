@@ -21,6 +21,7 @@ struct NotePage: View {
     @State private var confirmClear = false
     @State private var confirmDelete = false
     @State private var showOutline = false
+    @State private var showSelection = false
     /// 目录点选后待执行的跳转目标（等 sheet 收起再滚动，避免滚动与转场打架）
     @State private var outlineTarget: Int?
     @State private var jumpTarget: Int?
@@ -68,8 +69,9 @@ struct NotePage: View {
                             .disabled(conversation.pendingQuestion != nil)
                     }
                 } else if !markdown.isEmpty {
-                    // 目录只挂在「笔记」面板：按钮临时调出，点选章节跳转后自动收起
+                    // 目录 / 选择文本只挂在「笔记」面板：目录临时调出，点选章节跳转后自动收起
                     if panel == "笔记" {
+                        Button("选择文本", systemImage: "character.cursor.ibeam") { showSelection = true }
                         Button("目录", systemImage: "list.bullet.indent") { showOutline = true }
                     }
                     ShareLink(item: NoteExport(markdown: markdown, directory: directory, title: info.title),
@@ -115,6 +117,9 @@ struct NotePage: View {
             Text("相关笔记、问答和下载内容也会删除。此操作无法撤销。")
         }
         .sheet(isPresented: $showOutline, onDismiss: applyOutlineJump) { outlineSheet }
+        .fullScreenCover(isPresented: $showSelection) {
+            NoteSelectionSheet(markdown: markdown)
+        }
         .fullScreenCover(item: $preview) { item in
             NoteGallery(items: document.screenshots, selected: item.id)
         }
