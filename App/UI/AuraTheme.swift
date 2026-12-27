@@ -40,15 +40,16 @@ enum Aura {
     static var ink2: Color { dyn("#3F4B62", "#A9B1C4") }
     static var ink3: Color { dyn("#5C6880", "#838DA6") }
 
-    // 强调（v2.9 主题色重定「柔光鸢尾 Soft Iris」：在 v2.6 鲜明蓝紫基础上升亮度、降饱和度 ~20pt（84–86% → 61–64%），柔亮清透；白字仍达标）
-    // 渐变三端对白字：4.64 / 4.86 / 4.71；accentText 对 surface 5.50 / canvas 5.28 / sunken 4.77 / 13% tint 4.61（深色 #B4B2F2 对 surface 8.00 / tint 6.10）
-    static var accentText: Color { dyn("#5457CD", "#B4B2F2") }
-    static var accentTint: Color { dyn("#5457CD", "#B4B2F2").opacity(0.13) }
+    // 强调（v2.10 用户定稿：浅色「晴空晚霞」+ 深色独立「夜航蓝」，accentFill 按深浅各一套）
+    // 浅色渐变三端对白字：2.50 / 3.04 / 4.11（用户指定高明度天蓝，白字对比低于 4.5，已确认）；accentText #369DEC 对 surface 2.77 / canvas 2.66 / sunken 2.40 / 13% tint 2.45
+    // 深色渐变三端对白字：4.56 / 5.05 / 5.21；accentText #A3C1F5 对 surface 8.69 / tint 6.53
+    static var accentText: Color { dyn("#369DEC", "#A3C1F5") }
+    static var accentTint: Color { dyn("#369DEC", "#A3C1F5").opacity(0.13) }
     static let accentFill = LinearGradient(
         colors: [
-            Color(hex: "#5B6ADB"),   // 晴空蓝紫：H233 S64 L61，白字 4.64
-            Color(hex: "#6462DC"),   // 鸢尾靛紫：H241 S64 L62，白字 4.86
-            Color(hex: "#7A5FD8"),   // 柔光紫：H253 S61 L61，白字 4.71
+            dyn("#54A8FD", "#3E6CF0"),   // 起点：浅 晴空天蓝 H210 S98 L66（白字 2.50）/ 深 夜航蓝 H224 S86 L59（白字 4.56）
+            dyn("#5492FD", "#465FF0"),   // 中段：浅 海蓝 H218 S98 L66（白字 3.04）/ 深 靛蓝 H231 S85 L61（白字 5.05）
+            dyn("#5470FD", "#4F5AEE"),   // 终点：浅 暮蓝紫 H230 S98 L66（白字 4.11）/ 深 夜紫 H236 S82 L62（白字 5.21）
         ],
         startPoint: .topLeading, endPoint: .bottomTrailing
     )
@@ -123,10 +124,10 @@ struct AuraBackground: View {
             if scheme == .light {
                 GeometryReader { geo in
                     let w = geo.size.width
-                    RadialGradient(colors: [Color(hex: "#8C8CF0").opacity(0.08), .clear],
+                    RadialGradient(colors: [Color(hex: "#FFB1A8").opacity(0.13), .clear],
                                    center: .topLeading, startRadius: 0, endRadius: w * 0.85)
                     .frame(width: w, height: 320)
-                    RadialGradient(colors: [Color(hex: "#8FD8EE").opacity(0.05), .clear],
+                    RadialGradient(colors: [Color(hex: "#0AADFF").opacity(0.18), .clear],
                                    center: .topTrailing, startRadius: 0, endRadius: w * 0.6)
                     .frame(width: w, height: 240)
                     .offset(y: 40)
@@ -246,7 +247,7 @@ struct AuraGlowModifier: ViewModifier {
     @Environment(\.colorScheme) private var scheme
 
     func body(content: Content) -> some View {
-        content.shadow(color: enabled ? Aura.accentText.opacity(scheme == .dark ? 0.18 : 0.14) : .clear,
+        content.shadow(color: enabled ? Aura.accentText.opacity(scheme == .dark ? 0.31 : 0.24) : .clear,
                        radius: 10, x: 0, y: 8)
     }
 }
