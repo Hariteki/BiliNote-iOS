@@ -31,6 +31,36 @@ struct AuraPrimaryButtonStyle: ButtonStyle {
     }
 }
 
+/// 紧凑强调按钮：渐变底白字、最小高 44，用于输入卡内「粘贴」等局部关键动作。
+/// 与主 CTA 同色系但小一档（主 CTA 全宽 50 高），层级：主 CTA > 粘贴 > 次按钮。
+struct AuraAccentButtonStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var enabled
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.system(size: 16, weight: .semibold))
+            .foregroundStyle(.white)
+            .padding(.horizontal, 16)
+            .frame(minHeight: 44)
+            .background {
+                RoundedRectangle(cornerRadius: AuraRadius.control, style: .continuous)
+                    .fill(Aura.accentFill)
+                    .opacity(enabled ? 1 : 0.38)
+                    .overlay {
+                        RoundedRectangle(cornerRadius: AuraRadius.control, style: .continuous)
+                            .strokeBorder(LinearGradient(colors: [.white.opacity(0.35), .clear],
+                                                         startPoint: .top, endPoint: .bottom), lineWidth: 1)
+                    }
+                    .shadow(color: enabled ? Aura.accentText.opacity(configuration.isPressed ? 0.16 : 0.32) : .clear,
+                            radius: configuration.isPressed ? 6 : 10, x: 0, y: configuration.isPressed ? 4 : 7)
+            }
+            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.96 : 1)
+            .brightness(configuration.isPressed ? -0.05 : 0)
+            .animation(reduceMotion ? nil : AuraMotion.press, value: configuration.isPressed)
+    }
+}
+
 struct AuraSoftButtonStyle: ButtonStyle {
     var small = false
     /// 撑满父容器宽度（任务详情底部的并排按钮用）

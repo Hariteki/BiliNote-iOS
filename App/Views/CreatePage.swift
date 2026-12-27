@@ -101,12 +101,11 @@ struct CreatePage: View {
 
     private var inputCard: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .top, spacing: 8) {
+            HStack(alignment: .center, spacing: 8) {
                 Image(systemName: "link")
                     .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(Aura.accentText)
-                    .padding(.top, 2)
-                TextField("", text: $input, prompt: Text("粘贴 B 站链接或 BV 号").foregroundStyle(Aura.ink3), axis: .vertical)
+                TextField("", text: $input, prompt: Text("B 站链接或 BV 号").foregroundStyle(Aura.ink3), axis: .vertical)
                     .lineLimit(2...4)
                     .focused($typing)
                     .autocorrectionDisabled()
@@ -116,14 +115,20 @@ struct CreatePage: View {
                     .textFieldStyle(.plain)
                     .accessibilityIdentifier("video-input")
                     .onChange(of: input) { invalid = false }
-                Button("粘贴", systemImage: "doc.on.clipboard") {
+                Button {
                     if let value = UIPasteboard.general.string, !value.isEmpty { input = value }
+                } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: "doc.on.clipboard.fill")
+                            .font(.system(size: 15, weight: .semibold))
+                        Text("粘贴")
+                    }
                 }
-                .buttonStyle(AuraSoftButtonStyle(small: true))
+                .buttonStyle(AuraAccentButtonStyle())
                 .accessibilityIdentifier("paste-button")
             }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 10)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 8)
             .auraInset(radius: AuraRadius.control)
 
             if invalid {
