@@ -162,7 +162,7 @@ struct NotePage: View {
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .auraSoft(radius: AuraRadius.small)
                     }
-                    readingCard
+                    readingBody
                     caption
                 }
                 .padding(.horizontal, AuraSpace.page)
@@ -207,7 +207,9 @@ struct NotePage: View {
         }
     }
 
-    private var readingCard: some View {
+    /// 正文直接铺在画布上，不再包一层大圆角卡片：左右与标题、封面同宽（仅 AuraSpace.page），
+    /// 避免卡片内距叠加导致文字离屏幕边缘过远；引用 / 代码 / 公式 / 截图仍各自保留内嵌块底色。
+    private var readingBody: some View {
         VStack(alignment: .leading, spacing: 0) {
             ForEach(Array(document.blocks.enumerated()), id: \.element.id) { index, block in
                 blockView(block, isFirst: index == 0)
@@ -216,14 +218,7 @@ struct NotePage: View {
                 ContentUnavailableView("暂无笔记内容", systemImage: "doc.text")
             }
         }
-        .padding(AuraSpace.largeCard)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background {
-            RoundedRectangle(cornerRadius: AuraRadius.card, style: .continuous).fill(Aura.surface)
-        }
-        .overlay {
-            RoundedRectangle(cornerRadius: AuraRadius.card, style: .continuous).strokeBorder(Aura.line, lineWidth: 1)
-        }
     }
 
     /// 正文块：Markdown / 公式 / 截图。块的 `.id` 就是目录章节锚点（`Heading.id`）。
