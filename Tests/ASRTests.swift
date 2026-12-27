@@ -156,4 +156,17 @@ final class ASRTests: XCTestCase, @unchecked Sendable {
             XCTAssertEqual(updates.last, 1)
         }
     }
+
+    func testSenseVoiceSpeechEventFilter() {
+        // 音乐/掌声等事件标签 → 不是语音，丢弃
+        XCTAssertFalse(SenseVoiceASR.isSpeechEvent("<|BGM|>"))
+        XCTAssertFalse(SenseVoiceASR.isSpeechEvent("<|APPLAUSE|>"))
+        XCTAssertFalse(SenseVoiceASR.isSpeechEvent("<|Laughter|>"))
+        // 语音（含混合标签）→ 保留
+        XCTAssertTrue(SenseVoiceASR.isSpeechEvent("<|Speech|>"))
+        XCTAssertTrue(SenseVoiceASR.isSpeechEvent("<|Speech|><|BGM|>"))
+        // 无标签 → 保守放行
+        XCTAssertTrue(SenseVoiceASR.isSpeechEvent(nil))
+        XCTAssertTrue(SenseVoiceASR.isSpeechEvent("<| |>"))
+    }
 }

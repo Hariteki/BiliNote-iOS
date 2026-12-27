@@ -71,3 +71,9 @@
 深测观察点（记录，暂未改代码）：
 - 纯音乐（无语音）视频：本地 SenseVoice 把 VAD 片段幻觉成「The.」占位文本；转写非空导致不触发「纯画面识别」兜底（本次大模型仍凭截图/简介写出了合理笔记）。建议后续过滤极短重复 token，或将低置信结果视为无语音。
 - 登录态与匿名态的 AI 字幕可见性不同（匿名 player/v2 可能返回空字幕，登录后返回 ai-zh）；判断「无字幕」要以登录态为准。
+
+## 深测后优化（2026-12-28，P1）
+
+- **纯音乐误识别修复**：SenseVoice 输出带事件标签（`<|Speech|>` / `<|BGM|>` / `<|Applause|>` 等，C-API result.event）。探针实测：纯音乐片段判 `<|BGM|>` 且文本「The.」；正常语音判 `<|Speech|>`。`SenseVoiceASR.decode` 增加：事件标签明确不含 speech 的片段直接丢弃（语言也不记录）；全部片段被丢弃时转写为空 → 管线自动落入「纯画面识别」兜底。新增纯函数 `SenseVoiceASR.isSpeechEvent` 单测 + 管线级 `testEmptyTranscriptFallsBackToVisionOnly`（空 transcript → visionOnly prompt）。无标签/空白标签保守放行。
+- **CoreML EP 实测结论：不启用**。`SenseVoiceASR.provider` 参数化（默认 "cpu"）。真机 / 61.5s 语音：cpu RTF≈0.021（1.3s） vs coreml RTF≈0.050（3.1s）；模拟器 cpu 0.028 vs coreml 0.074。CoreML EP 对该 int8 模型反而慢一倍多，保持 cpu，coreml 留作实验开关；数字记入代码注释。
+- **无障碍补全**：icon-only 按钮的 Label 标题可被 VoiceOver 读到（UI 测试按 `label == '删除'` 匹配印证）；主要缺口——队列行进度条——补 `accessibilityLabel("任务进度")` + `accessibilityValue("NN%")`。其余 ProgressView 均已有文案标签。

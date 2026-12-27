@@ -5,6 +5,10 @@ struct SenseVoiceASR: Sendable {
     enum Mode { case vad, direct }
     static let shared = SenseVoiceASR()
     var store = ASRModelStore.shared
+    /// 识别器执行后端："cpu"（默认）或 "coreml"（CoreML EP）。
+    /// 真机实测（61.5s 语音）：cpu RTF≈0.02，coreml RTF≈0.05 反而慢一倍多，
+    /// 故默认保持 cpu；coreml 仅作可选实验开关保留。
+    var provider = "cpu"
 
     func transcribe(_ audio: URL, mode: Mode = .vad,
                     progress: @escaping @Sendable (Double) -> Void = { _ in }) async throws -> Transcript {
@@ -13,12 +17,12 @@ struct SenseVoiceASR: Sendable {
             throw ASRError("整段识别仅适用于 30 秒内的短音频，请使用自动分段")
         }
         return try await store.withFiles { files in
-            try await Self.recognize(input, files, mode: mode, progress: progress)
+            try await Self.recognize(input, files, mode: mode, provider: provider, progress: progress)
         }
     }
 
     private static func recognize(_ audio: ASRAudio, _ files: ASRModelStore.Files,
-                                  mode: Mode, progress: @Sendable (Double) -> Void) async throws -> Transcript {
+                                  mode: Mode, provider: String, progress: @Sendable (Double) -> Void) async throws -> Transcript {
         try Task.checkCancellation()
         progress(0)
         let strings = CStringStorage()
@@ -31,7 +35,7 @@ struct SenseVoiceASR: Sendable {
         config.model_config.sense_voice.language = try strings.add("auto")
         config.model_config.sense_voice.use_itn = 1
         config.model_config.num_threads = Int32(min(4, max(2, ProcessInfo.processInfo.activeProcessorCount)))
-        config.model_config.provider = try strings.add("cpu")
+        config.model_config.provider = try strings.add(provider)
         config.decoding_method = try strings.add("greedy_search")
         guard let recognizer = SherpaOnnxCreateOfflineRecognizer(&config) else {
             throw ASRError("本地转写模型加载失败")
@@ -57,6 +61,9 @@ struct SenseVoiceASR: Sendable {
             guard let raw = result.pointee.text else { return }
             let text = String(cString: raw).trimmingCharacters(in: .whitespacesAndNewlines)
             guard !text.isEmpty else { return }
+            // SenseVoice 对纯音乐/环境声也会吐出文本占位（如把 BGM 听成「The.」），
+            // 事件标签不含 speech 的片段直接丢弃，避免垃圾转写挡住后续的纯画面识别兜底。
+            guard Self.isSpeechEvent(result.pointee.event.map { String(cString: $0) }) else { return }
             if language == nil, let tag = result.pointee.lang {
                 let code = String(cString: tag).trimmingCharacters(in: CharacterSet(charactersIn: "<|> \n")).lowercased()
                 if !code.isEmpty { language = code }
@@ -141,6 +148,14 @@ struct SenseVoiceASR: Sendable {
         try Task.checkCancellation()
         progress(1)
         return .recognized(segments, language: language, source: "local-sensevoice")
+    }
+
+    /// SenseVoice 事件标签是否代表语音。标签形如 `<|Speech|>` / `<|BGM|>` / `<|Speech|><|BGM|>`。
+    /// nil 或空白标签时保守放行（老模型/无标签输出不误杀）。
+    static func isSpeechEvent(_ event: String?) -> Bool {
+        guard let event else { return true }
+        let tag = event.trimmingCharacters(in: CharacterSet(charactersIn: "<|> \n\t")).lowercased()
+        return tag.isEmpty || tag.contains("speech")
     }
 
     /// 配置结构中的字符串指针必须存活到 C 对象销毁。

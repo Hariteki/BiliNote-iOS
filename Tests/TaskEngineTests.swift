@@ -154,4 +154,32 @@ final class TaskEngineTests: XCTestCase, @unchecked Sendable {
         let exported = try await NoteDocument.portable(markdown: text, directory: folder)
         XCTAssertTrue(exported.contains("data:image/jpeg;base64,"))
     }
+
+    func testEmptyTranscriptFallsBackToVisionOnly() async throws {
+        var options = NoteOptions()
+        options.provider = LLMProvider(baseURL: "https://model.invalid/v1", model: "offline")
+        options.prompt.formats = ["screenshot"]
+        let job = NoteJob(input: "av3", options: options)
+        let info = VideoInfo(bvid: "BV1GJ411x7h7", aid: 3, cid: 42, title: "只有音乐的样片", desc: "", owner: "",
+                             cover: "", duration: 3, tname: "", webpageUrl: "https://www.bilibili.com/video/av3")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try JSONEncoder().encode(VideoDetails(info: info, transcript: nil)).write(to: folder.appending(path: "details.json"))
+        // 模拟本地转写被事件过滤后为空（纯音乐）：有 transcript 但没有片段也没有全文
+        let empty = NotePipeline.Speech(transcript: Transcript.recognized([], language: "en", source: "local-sensevoice"),
+                                        noAudio: false)
+        try JSONEncoder().encode(empty).write(to: folder.appending(path: "speech.json"))
+        try await makeVideo(folder.appending(path: "video.mp4"), levels: [40, 120, 220])
+        let llm = LLMClient(provider: options.provider, apiKey: { "testing" }, send: { request in
+            let payload = String(decoding: try XCTUnwrap(request.httpBody), as: UTF8.self)
+            XCTAssertTrue(payload.contains(PromptKit.visionOnly))
+            XCTAssertTrue(payload.contains("data:image/jpeg;base64,"))
+            let response = HTTPURLResponse(url: try XCTUnwrap(request.url), statusCode: 200, httpVersion: nil, headerFields: nil)!
+            return (Data(#"{"choices":[{"message":{"content":"画面由暗转亮 *Screenshot-[00:01]"}}]}"#.utf8), response)
+        })
+        try await NotePipeline(job: job, folder: folder, client: llm) { stage, _, _, _ in
+            XCTAssertNotEqual(stage, .transcribing)
+        }.process()
+        let text = try String(contentsOf: folder.appending(path: "note.md"), encoding: .utf8)
+        XCTAssertTrue(text.contains("/local-img/0"))
+    }
 }

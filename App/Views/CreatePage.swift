@@ -205,7 +205,12 @@ struct JobSummary: View {
             if let owner = job.info?.owner, !owner.isEmpty {
                 Text(owner).font(.subheadline).foregroundStyle(.secondary)
             }
-            if job.stage.active { ProgressView(value: job.fraction) }
+            if job.stage.active {
+                let fraction = job.fraction.isFinite ? min(1, max(0, job.fraction)) : 0
+                ProgressView(value: fraction)
+                    .accessibilityLabel("任务进度")
+                    .accessibilityValue("\(Int((fraction * 100).rounded()))%")
+            }
             if job.stage == .failed {
                 Label(job.message, systemImage: "exclamationmark.circle").foregroundStyle(.red).font(.subheadline)
             } else {
