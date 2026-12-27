@@ -30,12 +30,32 @@ final class SimulatorSmokeTests: XCTestCase {
         shot(app, "02-notes-home")
 
         app.tapTab("生成")
-        guard app.staticTexts["队列为空"].waitForExistence(timeout: 5) else {
-            throw XCTSkip("设备处于非干净状态（已有任务），跳过干净态冒烟；真实流程由 DeepFlowTests 覆盖")
+        // 非干净队列：若是上次冒烟误触发的固定测试视频（BV1GJ411x7h7），先删除自愈；其它任务则跳过
+        if !app.staticTexts["队列为空"].waitForExistence(timeout: 5) {
+            let testTask = app.staticTexts
+                .containing(NSPredicate(format: "label CONTAINS[c] %@ OR label CONTAINS[c] %@",
+                                        "Never Gonna Give You Up", "BV1GJ411x7h7")).firstMatch
+            guard testTask.waitForExistence(timeout: 3) else {
+                throw XCTSkip("设备处于非干净状态（已有非测试任务），跳过干净态冒烟；真实流程由 DeepFlowTests 覆盖")
+            }
+            for _ in 0..<3 {
+                let del = app.buttons.matching(NSPredicate(format: "label == '删除'")).firstMatch
+                guard del.waitForExistence(timeout: 3) else { break }
+                del.tap()
+                let confirm = app.alerts.firstMatch
+                guard confirm.waitForExistence(timeout: 4) else { break }
+                confirm.buttons["删除"].firstMatch.tap()
+                if app.staticTexts["队列为空"].waitForExistence(timeout: 8) { break }
+                Thread.sleep(forTimeInterval: 1)
+            }
+            guard app.staticTexts["队列为空"].waitForExistence(timeout: 6) else {
+                throw XCTSkip("无法清理测试残留任务，跳过干净态冒烟")
+            }
         }
         shot(app, "02-create-empty")
 
-        // 3. 输入 BV 号并点「开始生成」：未配置模型 → 任务保留待开始 + 弹提示
+        // 3. 输入 BV 号：未配置模型（干净模拟器）→ 点「开始生成」弹提示且任务保留待开始；
+        //    已配置模型（真机常见）→ 不点击开始生成（否则真的启动管线），仅验证输入卡就绪
         let field = app.descendants(matching: .any).matching(identifier: "video-input").firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: 5), "找不到视频输入框")
         field.tap()
@@ -45,35 +65,45 @@ final class SimulatorSmokeTests: XCTestCase {
         let startButton = app.buttons["开始生成"].firstMatch
         if !startButton.waitForExistence(timeout: 2) { app.swipeUp() }
         XCTAssertTrue(startButton.waitForExistence(timeout: 3), "找不到开始生成按钮")
-        startButton.tap()
-        XCTAssertTrue(app.staticTexts["BV1GJ411x7h7"].waitForExistence(timeout: 10), "队列里没出现新任务")
 
-        let alert = app.alerts.firstMatch
-        XCTAssertTrue(alert.waitForExistence(timeout: 6), "未配置模型点开始生成应弹提示")
-        let message = alert.staticTexts
-            .containing(NSPredicate(format: "label CONTAINS %@", "配置 AI 模型")).firstMatch
-        XCTAssertTrue(message.exists, "提示文案不对：\(alert.staticTexts.allElementsBoundByIndex.map(\.label))")
-        shot(app, "04-start-without-key")
-        alert.buttons["好"].firstMatch.tap()
+        let needsConfig = app.buttons["设置 AI 模型后即可开始生成"].exists
+        if needsConfig {
+            startButton.tap()
+            XCTAssertTrue(app.staticTexts["BV1GJ411x7h7"].waitForExistence(timeout: 10), "队列里没出现新任务")
 
-        // 4. 任务卡：封面占位 + 步骤链 + 开始/选项/删除
-        shot(app, "03-queue-one")
-        XCTAssertTrue(app.buttons["开始"].firstMatch.exists, "待开始任务应保留「开始」")
+            let alert = app.alerts.firstMatch
+            XCTAssertTrue(alert.waitForExistence(timeout: 6), "未配置模型点开始生成应弹提示")
+            let message = alert.staticTexts
+                .containing(NSPredicate(format: "label CONTAINS %@", "配置 AI 模型")).firstMatch
+            XCTAssertTrue(message.exists, "提示文案不对：\(alert.staticTexts.allElementsBoundByIndex.map(\.label))")
+            shot(app, "04-start-without-key")
+            alert.buttons["好"].firstMatch.tap()
 
-        // 5. 删除任务 → 回到空队列
-        let delete = app.buttons.matching(NSPredicate(format: "label == '删除'")).firstMatch
-        XCTAssertTrue(delete.waitForExistence(timeout: 5), "找不到任务删除按钮")
-        delete.tap()
-        let confirm = app.alerts.firstMatch
-        XCTAssertTrue(confirm.waitForExistence(timeout: 5), "删除确认弹窗未出现")
-        confirm.buttons["删除"].firstMatch.tap()
-        XCTAssertTrue(app.staticTexts["队列为空"].waitForExistence(timeout: 6), "删除后队列应回到空态")
-        shot(app, "05-queue-empty-again")
+            // 4. 任务卡：封面占位 + 步骤链 + 开始/选项/删除
+            shot(app, "03-queue-one")
+            XCTAssertTrue(app.buttons["开始"].firstMatch.exists, "待开始任务应保留「开始」")
 
-        // 6. 笔记（空态）
+            // 5. 删除任务 → 回到空队列
+            let delete = app.buttons.matching(NSPredicate(format: "label == '删除'")).firstMatch
+            XCTAssertTrue(delete.waitForExistence(timeout: 5), "找不到任务删除按钮")
+            delete.tap()
+            let confirm = app.alerts.firstMatch
+            XCTAssertTrue(confirm.waitForExistence(timeout: 5), "删除确认弹窗未出现")
+            confirm.buttons["删除"].firstMatch.tap()
+            XCTAssertTrue(app.staticTexts["队列为空"].waitForExistence(timeout: 6), "删除后队列应回到空态")
+            shot(app, "05-queue-empty-again")
+        } else {
+            shot(app, "03-create-filled")
+        }
+
+        // 6. 笔记（空态或已有笔记：真机可能已有上次生成的笔记）
         app.tapTab("笔记")
-        XCTAssertTrue(app.staticTexts["还没有记录"].waitForExistence(timeout: 5), "笔记空态未出现")
-        shot(app, "06-notes-empty")
+        if app.staticTexts["还没有记录"].waitForExistence(timeout: 5) {
+            shot(app, "06-notes-empty")
+        } else {
+            Thread.sleep(forTimeInterval: 2)
+            shot(app, "06-notes-list")
+        }
 
         // 7. 收藏：未登录看引导态 + 登录面板；已登录则只截图（真实收藏夹由 DeepFlowTests 覆盖）
         app.tapTab("收藏")
