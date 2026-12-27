@@ -2,7 +2,7 @@ import MarkdownUI
 import SwiftMath
 import SwiftUI
 
-/// 正文和问答共用 Markdown 样式。只渲染本地公式与截图，避免自动请求模型写入的远程图片。
+/// 正文和问答共用 Markdown 主题（Aura 阅读）。只渲染本地公式与截图，避免自动请求模型写入的远程图片。
 struct NoteMarkdown: View {
     let source: String
     @ScaledMetric(relativeTo: .body) private var size = 17
@@ -11,6 +11,7 @@ struct NoteMarkdown: View {
     var body: some View {
         let rendered = InlineMath(source: source, size: size, scheme: scheme)
         Markdown(rendered.text)
+            .markdownTheme(.aura)
             .markdownImageProvider(rendered)
             .markdownInlineImageProvider(rendered)
             .textSelection(.enabled)

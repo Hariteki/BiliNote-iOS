@@ -107,3 +107,18 @@
 - `UITests/UITestHelpers.swift`：`tapTab`/`tabButton`/`segmentButton`；`SimulatorSmokeTests` / `DeepFlowTests` 改查 `tab-*`、`segment-*`、「开始生成」、自动开始（去掉单独「开始」步骤）、目录 sheet；保留 `video-input`、「完成」、「暂停/选项/删除/开始/重试/继续」、空态文案、`设置 AI 模型后即可开始生成`、`询问这篇笔记`、「发送」「停止回答」。
 - 结果：模拟器 **57 单测全绿** + 2 UI 冒烟通过 + 4 深测正确跳过；Release arm64 免签构建通过；新代码零警告。
 - 遗留（Phase B/C）：收藏视频列表封面行/三态角标/进度条/选择叠层、设置卡片分组与值/状态勾、引导 3 步图标环、登录 sheet、重新生成（force）、AX4–5 隐藏缩略图/环退数值、字号随 Dynamic Type 缩放（当前自绘文本多为固定字号）、真机回归。
+
+## 笔记 Markdown 专项美化（2026-12-28，Aura 阅读主题）
+
+参考 Typora 主题体系（vars+elements：正文 16–17px/1.7 行高、H1 短线 / H2 细分隔、引用 bar/card、代码卡+语言标签、表格表头底色+斑马纹）、Sylvan / Bear / iA Writer / GitHub 主题惯例，新增 `App/Views/Note/AuraMarkdownTheme.swift`（`Theme.aura`），`NoteMarkdown` 改为 `.markdownTheme(.aura)`（笔记正文与问答回答共用）。
+
+- **正文**：不写死 `.text` 字号（继承系统 Body，随 Dynamic Type 缩放）；段落行距 `.em(0.42)`、段距 14pt、`fixedSize(vertical)`。
+- **标题**：H1 极光短线（30×4 Capsule `accentFill`）+ 1.62em Bold；H2 左侧 4pt 极光竖条 + 1.3em Bold（笔记最高频标题层级）；H3 1.12em Semibold；H4 1em Semibold；H5/H6 降权到 ink2/ink3。
+- **引用**：左侧 3pt `accentFill` 竖条 + `accentTint` 圆角 14 软底卡 + 1px accent 描边；文字 ink2（中文不用斜体）。
+- **代码块**：圆角 14 `sunken` 卡 + 1px 描边；有语言时显示「● SWIFT」语言标签；等宽 0.82em，横向滚动不换行；行内代码 = 等宽 0.86em + accentText + sunken 底。
+- **列表**：一级强调色圆点 5.5pt / 二级 4.5pt 半透明；有序列表序号 accentText Semibold + tabular；任务列表用 SF Symbol（完成 accentText）；列表底距 12pt、项距 3pt。
+- **表格**：`horizontalBorders` 行分割 + 表头 `sunken` 底 + 偶数行 28% 斑马纹 + 圆角 12 外框；单元格 0.88em、表头 Semibold、垂直 8 / 水平 12 内距。
+- **链接**：accentText + 单下划线；**分隔线**：居中三枚 4pt 圆点；**图片**：上下 4/16pt 边距。
+- **Swift 6 并发**：MarkdownUI 的 block 构建闭包为非隔离，样式统一包进 18 个私有 `View` 包装类型（`AuraMDHeading1…`、`AuraMDBlockquote`、`AuraMDCodeBlock`、`AuraMDTable` 等），在 `body`（MainActor）里应用 SwiftUI 修饰器。
+- **阅读卡间距**：`NotePage` 阅读卡内 `VStack(spacing: 18 → 8)`，与主题段落边距配合（段后 14pt + 8 ≈ 22pt 元素间距）。
+- **验证**：主题预览样例（h2/h3/正文强调/链接/行内代码/引用/列表/任务/表格/代码块/分隔线）浅深两套渲染核对；`ScreenTests` 样例笔记更新为含引用/行内代码/加粗；模拟器 **57 单测 + 2 UI 冒烟全绿**（深测 4 项跳过）；Release arm64 免签构建通过，无新增警告；截图已本地归档（未随仓库发布）。

@@ -181,7 +181,7 @@ struct NotePage: View {
     }
 
     private var readingCard: some View {
-        VStack(alignment: .leading, spacing: 18) {
+        VStack(alignment: .leading, spacing: 8) {
             ForEach(Array(document.parts.enumerated()), id: \.offset) { _, part in
                 switch part {
                 case .markdown(let source):

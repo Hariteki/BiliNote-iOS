@@ -49,6 +49,7 @@
 		80AA9A9E50056AAEB93A3510 /* UITestHelpers.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A56C8EEA42A7EBF4F9B93D0 /* UITestHelpers.swift */; };
 		8304AF71E8DE20C48EB6BBB2 /* TaskEngineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7BE34A04026698E9B642532 /* TaskEngineTests.swift */; };
 		84075AE9CF25AC2EFA174ED5 /* SherpaSmokeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8B2F01F393D6A12AE6CF3286 /* SherpaSmokeTests.swift */; };
+		91EAF4B335FF1964164B43CF /* AuraMarkdownTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4BFAC0A660B38F2736D10272 /* AuraMarkdownTheme.swift */; };
 		93A0D02A0C93E510D16746B8 /* GenerationOptionsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B2199646727FD10272811E8 /* GenerationOptionsView.swift */; };
 		95DE1261ED3E1BE13BEB420B /* MediaFrames.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC2E51A520368166C4CF007F /* MediaFrames.swift */; };
 		99470369EE030E35C2D68507 /* AuraComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA5B0911D454ECEBC20F017A /* AuraComponents.swift */; };
@@ -155,6 +156,7 @@
 		2CF61B82F528BC0DEC57F72D /* FavoriteVideosPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FavoriteVideosPage.swift; sourceTree = "<group>"; };
 		2F330F8F1275EF4CC3FAFD93 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		34DC0E26A1ABB3044C1034EF /* Postprocess.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Postprocess.swift; sourceTree = "<group>"; };
+		4BFAC0A660B38F2736D10272 /* AuraMarkdownTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuraMarkdownTheme.swift; sourceTree = "<group>"; };
 		4F324B217F444035EAF96EBF /* AppSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppSettings.swift; sourceTree = "<group>"; };
 		5319EAF946CAB3CED0AE696D /* FormEncode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FormEncode.swift; sourceTree = "<group>"; };
 		55B282DF544AB67AAED337BD /* LLMChat.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LLMChat.swift; sourceTree = "<group>"; };
@@ -412,6 +414,7 @@
 		71AD9E489D0D8755F341369A /* Note */ = {
 			isa = PBXGroup;
 			children = (
+				4BFAC0A660B38F2736D10272 /* AuraMarkdownTheme.swift */,
 				06F2153ECDD3980764B13E14 /* NoteChat.swift */,
 				65B0C462116C208AD0BB23AC /* NoteDocument.swift */,
 				EC8D3433E6EB602D4A8C8B43 /* NoteGallery.swift */,
@@ -698,6 +701,7 @@
 				76EF67B449B45848591AB5A3 /* ASRModelStore.swift in Sources */,
 				4E7C8D262EEF9F9A0215C366 /* AppSettings.swift in Sources */,
 				99470369EE030E35C2D68507 /* AuraComponents.swift in Sources */,
+				91EAF4B335FF1964164B43CF /* AuraMarkdownTheme.swift in Sources */,
 				7FE68781B71582DB443A24C3 /* AuraTheme.swift in Sources */,
 				12D5B737E3E02F8F7150A2B6 /* BCutASR.swift in Sources */,
 				70A309FAA85D24910F68FE2B /* BiliApi.swift in Sources */,
