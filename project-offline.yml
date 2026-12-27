@@ -16,8 +16,8 @@ settings:
     CODE_SIGN_STYLE: Automatic
     BILINOTE_APP_GROUP: group.com.hariteki.bilinote
     BILINOTE_SHARED_KEYCHAIN: com.hariteki.bilinote.shared
-    # 开发者团队在 Xcode 打开后选择（R1：自动签名）
-    # DEVELOPMENT_TEAM: XXXXXXXXXX
+    # 开发者团队（R1：自动签名；Xcode GUI 添加 App Groups 能力时需先将 Team 选为该团队）
+    DEVELOPMENT_TEAM: XXXXXXXXXX
 
 packages:
   MarkdownUI:

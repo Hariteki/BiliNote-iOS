@@ -17,7 +17,15 @@ final class WidgetProgressTests: XCTestCase, @unchecked Sendable {
 
     func testAppGroupConfiguredForApp() throws {
         let url = try XCTUnwrap(ProgressSnapshot.fileURL)
-        XCTAssertTrue(FileManager.default.isWritableFile(atPath: url.deletingLastPathComponent().path))
+        let fm = FileManager.default
+        let directory = url.deletingLastPathComponent()
+        // 真机沙盒会拒绝 App Group 这类跨沙盒路径的 access() 检查（isWritableFile 恒为 false），
+        // 所以以真实写入探针文件为准。
+        try fm.createDirectory(at: directory, withIntermediateDirectories: true)
+        let probe = directory.appending(path: "probe-\(UUID().uuidString).txt")
+        defer { try? fm.removeItem(at: probe) }
+        try Data("ok".utf8).write(to: probe, options: .atomic)
+        XCTAssertEqual(try Data(contentsOf: probe), Data("ok".utf8))
     }
 
     func testStageSnapshotsOnlyExposeProgressAndLimitReloads() throws {

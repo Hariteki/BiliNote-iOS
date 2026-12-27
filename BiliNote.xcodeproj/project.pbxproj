@@ -546,17 +546,21 @@
 				LastUpgradeCheck = 1430;
 				TargetAttributes = {
 					299DFD4727D1B29C6FB5216E = {
+						DevelopmentTeam = XXXXXXXXXX;
 						ProvisioningStyle = Automatic;
 					};
 					8B11AE6DC9FA7D610EC3ED8C = {
+						DevelopmentTeam = XXXXXXXXXX;
 						ProvisioningStyle = Automatic;
 						SystemCapabilities = "[\"com.apple.ApplicationGroups.iOS\": [\"enabled\": 1]]";
 					};
 					A769DCCAFE12D9EA67FDD620 = {
+						DevelopmentTeam = XXXXXXXXXX;
 						ProvisioningStyle = Automatic;
 						TestTargetID = FF4367B56B1A5A35480D5476;
 					};
 					FF4367B56B1A5A35480D5476 = {
+						DevelopmentTeam = XXXXXXXXXX;
 						ProvisioningStyle = Automatic;
 						SystemCapabilities = "[\"com.apple.ApplicationGroups.iOS\": [\"enabled\": 1]]";
 					};
@@ -759,6 +763,7 @@
 				COPY_PHASE_STRIP = NO;
 				CURRENT_PROJECT_VERSION = 1;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = XXXXXXXXXX;
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				GCC_C_LANGUAGE_STANDARD = gnu11;
@@ -883,6 +888,7 @@
 				COPY_PHASE_STRIP = NO;
 				CURRENT_PROJECT_VERSION = 1;
 				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = XXXXXXXXXX;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
 				GCC_C_LANGUAGE_STANDARD = gnu11;

@@ -41,6 +41,7 @@ struct WidgetProgress: Sendable {
         let changed = current != job.id || last?.stage != snapshot.stage
         if !changed, let last, last.percent / 5 == percent / 5 && now.timeIntervalSince(last.date) < 60 { return }
         do {
+            try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
             let data = try JSONEncoder().encode(snapshot)
             try data.write(to: file, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
         } catch { return } // 组件不可用时仍可在应用内继续处理任务。
