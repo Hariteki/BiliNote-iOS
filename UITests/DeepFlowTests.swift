@@ -149,6 +149,11 @@ final class DeepFlowTests: XCTestCase {
         XCTAssertTrue(tabBar.waitForExistence(timeout: 10))
         tabBar.buttons["生成"].tap()
 
+        // 未配置模型（干净模拟器）→ 跳过，不做真实生成
+        if app.buttons["设置 AI 模型后即可开始生成"].waitForExistence(timeout: 2) {
+            throw XCTSkip("尚未配置 AI 模型，跳过真实生成管线测试")
+        }
+
         // 0) 上次中断遗留的任务会从断点续跑：先等队列清空（或出现失败态）
         if !app.staticTexts["队列为空"].waitForExistence(timeout: 4) {
             let resumeDeadline = Date().addingTimeInterval(180)
