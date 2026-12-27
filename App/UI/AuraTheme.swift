@@ -40,14 +40,14 @@ enum Aura {
     static var ink2: Color { dyn("#3F4B62", "#A9B1C4") }
     static var ink3: Color { dyn("#5C6880", "#838DA6") }
 
-    // 强调（v2.11 用户工作台定稿：浅色「晴空霞光」+ 深色「夜航蓝」双套，accentFill 按深浅各一套）
-    // 浅色渐变三端对白字：1.63 / 3.07 / 3.08（用户指定高明度浅天蓝→紫渐变，白字对比低于 4.5，已确认）；accentText #3A58CF 对 surface 5.73 / canvas 5.50 / sunken 4.96 / 13% tint 4.76
+    // 强调（v2.12 用户工作台终稿：浅色「晴空霞光」+ 深色「夜航蓝」双套，accentFill 按深浅各一套）
+    // 浅色渐变三端对白字：1.75 / 3.07 / 3.08（用户指定高明度浅天蓝→紫渐变，白字对比低于 4.5，已确认）；accentText #3A58CF 对 surface 5.73 / canvas 5.50 / sunken 4.96 / 13% tint 4.76
     // 深色渐变三端对白字：3.38 / 5.39 / 3.90；accentText #85B1FF 对 surface 7.35 / tint 5.68
     static var accentText: Color { dyn("#3A58CF", "#85B1FF") }
     static var accentTint: Color { dyn("#3A58CF", "#85B1FF").opacity(0.13) }
     static let accentFill = LinearGradient(
         colors: [
-            dyn("#83D5FC", "#678EC1"),   // 起点：浅 浅天蓝 H199 S95 L75（白字 1.63）/ 深 雾蓝 H214 S42 L58（白字 3.38）
+            dyn("#7BCEF4", "#678EC1"),   // 起点：浅 浅天蓝 H199 S85 L72（白字 1.75）/ 深 雾蓝 H214 S42 L58（白字 3.38）
             dyn("#5392F9", "#3567C5"),   // 中段：浅 晴空蓝 H217 S93 L65（白字 3.07）/ 深 海蓝 H219 S58 L49（白字 5.39）
             dyn("#8387FB", "#3B89B0"),   // 终点：浅 长春花紫 H238 S94 L75（白字 3.08）/ 深 青蓝 H200 S50 L46（白字 3.90）
         ],
