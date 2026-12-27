@@ -58,3 +58,16 @@
 - **App Groups 自动签名限制（已解决）**：xcodebuild CLI 的 `-allowProvisioningUpdates` 能自动注册 App ID 并生成描述文件，但不会把 App Groups capability 写进 App ID（换新组名、加 SystemCapabilities 均无效）。最终通过 Xcode GUI 解决：在 Signing & Capabilities 里把两个 target 的 Team 选为 开发团队（需先点开 Team 下拉、用键盘上下键高亮后回车；直接点击菜单项不生效），Xcode 随即完成 App Groups 注册并重签了带 `group.com.hariteki.bilinote` 的 Xcode Managed Profile。之后撤销 GUI 在 entitlements 里追加的重复字面量（保留 `$(BILINOTE_APP_GROUP)` 单一来源），重新生成工程后 CLI 全权限构建通过。
 - **真机新发现并修复**：`WidgetProgressTests.testAppGroupConfiguredForApp` 原先断言 `FileManager.isWritableFile(atPath:)`。真机沙盒会拒绝 App Group 这类跨沙盒路径的 `access()` 检查（恒为 false），模拟器无此限制所以此前未暴露。改为真实写入/回读/删除一个探针文件；同时给 `WidgetProgress.update` 写入前加 `createDirectory`（真机容器目录惰性创建时写入不会静默失败）。
 - **真机全量结果（完整权限）**：49 单测 + 2 UI 冒烟 = **51 项全绿**（含 App Group 用例）。
+
+## 真机深入测试（2026-12-28，登录 B 站账号 + 配置模型后）
+
+新增 `UITests/DeepFlowTests.swift`（前置条件不满足时自动 XCTSkip，不影响干净模拟器回归）：
+- `testFavoritesLoggedIn`：真实账号收藏夹加载（多个收藏夹）→ 进入视频列表（分页加载与「已处理」标记正确）✓
+- `testHistoryNotePanelsAndChat`：历史列表 → 笔记页四面板（笔记/大纲/原文/问答）→ 真实大模型问答（带「参考片段 (8)」引用，chat.json 落盘）✓
+- `testGenerateNoteWithoutSubtitleLocalASR` / `testGenerateSpeechVideoLocalASR`：生成 tab 入队 → 开始 → 等「暂停」出现/消失 → 历史打开笔记 → 原文面板。真机实测：无字幕音乐短片走 `local-sensevoice`（4 段）完成全管线；被测试中断的任务（停在 SUMMARIZING 0.71）在下次启动时自动从断点续跑成功 ✓
+- 辅助：`typeVideoID` 输入后读回校验 + 最多 3 次重试（真机偶发首击失焦）。
+- 期间在真机完成两条真实任务（均字幕路径 → 模型生成，产物正常）。
+
+深测观察点（记录，暂未改代码）：
+- 纯音乐（无语音）视频：本地 SenseVoice 把 VAD 片段幻觉成「The.」占位文本；转写非空导致不触发「纯画面识别」兜底（本次大模型仍凭截图/简介写出了合理笔记）。建议后续过滤极短重复 token，或将低置信结果视为无语音。
+- 登录态与匿名态的 AI 字幕可见性不同（匿名 player/v2 可能返回空字幕，登录后返回 ai-zh）；判断「无字幕」要以登录态为准。

@@ -11,6 +11,7 @@
 		0413F3D0864A4792B7193D30 /* NotePage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F16766F7CF510E117F21703 /* NotePage.swift */; };
 		05DAA2783798E2C88693FD26 /* WavReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 819646CD5FBA8F1E7E47BEA2 /* WavReader.swift */; };
 		064048D7BE201534E2120569 /* Keychain.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2656D4BF37FD515514B8B81C /* Keychain.swift */; };
+		0A4EC6C63948CD9E0008096D /* DeepFlowTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3FE2450E870F14C0C72E120B /* DeepFlowTests.swift */; };
 		0B0B37E6DC344D0DDB5338D8 /* PromptKit.swift in Sources */ = {isa = PBXBuildFile; fileRef = 438873D4DE49CBD41A198850 /* PromptKit.swift */; };
 		0E1971B60789944EAD6A2A7E /* CookieStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 03F350AF863F76E603D3EBDF /* CookieStore.swift */; };
 		195744A2DEAF7C6B14AA88AF /* GenerationOptionsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0FEF8BDF78DECABB641BFB57 /* GenerationOptionsView.swift */; };
@@ -146,6 +147,7 @@
 		2F068EAF18DA9BB2B373F917 /* CreatePage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CreatePage.swift; sourceTree = "<group>"; };
 		3AF3E4BB46C5B789D6B747FF /* TaskEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaskEngine.swift; sourceTree = "<group>"; };
 		3F189F7019F57A98955F9B18 /* LLMChat.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LLMChat.swift; sourceTree = "<group>"; };
+		3FE2450E870F14C0C72E120B /* DeepFlowTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeepFlowTests.swift; sourceTree = "<group>"; };
 		422553EE23FA990ADD80700E /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		438873D4DE49CBD41A198850 /* PromptKit.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PromptKit.swift; sourceTree = "<group>"; };
 		459F2F5297523DA6DA285602 /* BiliNoteWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BiliNoteWidget.swift; sourceTree = "<group>"; };
@@ -371,6 +373,7 @@
 		C23A45FAC02A11FAFE704F02 /* UITests */ = {
 			isa = PBXGroup;
 			children = (
+				3FE2450E870F14C0C72E120B /* DeepFlowTests.swift */,
 				D0597BFE19B5D0055AF8CC49 /* SimulatorSmokeTests.swift */,
 			);
 			path = UITests;
@@ -626,6 +629,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				0A4EC6C63948CD9E0008096D /* DeepFlowTests.swift in Sources */,
 				927F4DC6646D2FA390903500 /* SimulatorSmokeTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
