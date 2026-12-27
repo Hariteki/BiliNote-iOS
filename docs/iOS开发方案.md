@@ -46,3 +46,10 @@
 - 采用系统 Tab、导航栏、表单、列表、搜索、操作菜单和半高面板。收藏夹批量操作使用系统玻璃按钮。内容区使用系统背景和语义色。
 - 导图采用方案第三种选项，从 Markdown 标题生成可折叠大纲，便于直接使用系统字体缩放和辅助功能。暂缓自绘连线图和网页导图。正文使用 MarkdownUI，公式由 SwiftMath 渲染。截图通过 /local-img/N 解析，分享 Markdown 时内嵌本地图片。
 - ScreenTests 在独立窗口通过临时记录生成页面截图，覆盖浅色、深色和辅助功能字号。样例笔记只用于布局验证。测试不会向用户的任务目录写入样例笔记。
+
+## 后续修复记录（2026-12-28 独立审计后）
+
+- **P0-2 iOS 27.3 runtime 导出兼容**：`AVAssetExportPresetAppleM4A` 在 iOS 27.3 模拟器 runtime 上导出稳定失败（`FigExport ... err=-12785`），`MediaKit.extractAudio` 回落分支与 `ASRAudio.chunks` 两个用例确定性失败（27.2 正常，29/49 → 修复后 49/49）。新增 `App/Engine/Media/MediaTranscoder.swift`：改用 AVAssetReader → AVAssetWriter 采样级异步管线（`copyCompressed` 压缩样本直通换容器；`transcodeToAAC` 解 16 kHz 单声道 PCM 再编码 AAC），`MediaKit.extractAudio/mergeVideos` 与 `ASRAudio.chunks` 全部移除 AVAssetExportSession 依赖。读写失败经 `MediaKitError.exportFailed` 携带系统错误信息。
+- 转码输出统一 16 kHz 单声道 AAC（32 kbps，语音场景够用、分片更小）；仅 AAC 源音轨走无损直通，直通失败自动回落重编码。
+- `ASRAudio.chunks` 改为先经 AVMutableComposition 把目标区间平移到零点再转码，保证分片时间轴连续（与旧的 ExportSession timeRange 行为一致）。
+- 工程新增 git 版本控制：`v0.1-baseline` 为外部 AI 交付原样基线。

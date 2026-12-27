@@ -6,6 +6,7 @@ enum MediaKitError: LocalizedError {
     case noVideoTrack
     case invalidDuration
     case cannotExport
+    case exportFailed(Error?)
     case noFrames
     case screenshotFailed
     case imageEncodingFailed
@@ -16,6 +17,9 @@ enum MediaKitError: LocalizedError {
         case .noVideoTrack: "未找到可用的视频画面"
         case .invalidDuration: "无法读取视频时长"
         case .cannotExport: "无法导出媒体文件"
+        case .exportFailed(let underlying):
+            if let underlying { "无法导出媒体文件：\(underlying.localizedDescription)" }
+            else { "无法导出媒体文件" }
         case .noFrames: "视频抽帧失败（未取到有效画面）"
         case .screenshotFailed: "无法截取该时间点的画面"
         case .imageEncodingFailed: "图片生成失败"
@@ -39,11 +43,25 @@ enum MediaKit {
         }
         try track.insertTimeRange(range, of: source, at: .zero)
 
-        // 兼容 M4A 的音轨尽量保留原始编码，其它格式交给系统转为 AAC。
-        let passthrough = AVAssetExportSession(asset: audio, presetName: AVAssetExportPresetPassthrough)
-        let session = await passthrough?.compatibleFileTypes.contains(.m4a) == true
-            ? passthrough : AVAssetExportSession(asset: audio, presetName: AVAssetExportPresetAppleM4A)
-        try await export(session, to: output, as: .m4a)
+        // 兼容 M4A 的音轨优先直通封装（无损、快）；直通不成或非 AAC 编码时解 PCM 转 AAC。
+        let formats = try await source.load(.formatDescriptions)
+        let isAAC = formats.first.map { CMFormatDescriptionGetMediaSubType($0) == kAudioFormatMPEG4AAC } ?? false
+        if isAAC {
+            do {
+                try await staged(output, as: .m4a) { temporary in
+                    try await MediaTranscoder.copyCompressed(asset: audio, video: nil, audio: track,
+                                                             to: temporary, as: .m4a)
+                }
+                return
+            } catch is CancellationError {
+                throw CancellationError()
+            } catch {
+                // 直通失败（结构不兼容等）不致命，落到重编码分支
+            }
+        }
+        try await staged(output, as: .m4a) { temporary in
+            try await MediaTranscoder.transcodeToAAC(asset: audio, audio: track, to: temporary)
+        }
     }
 
     /// 每个 durl 分段都是独立的 MP4 容器，需要重建连续时间轴，直接追加字节会丢后续分段。
@@ -67,13 +85,18 @@ enum MediaKit {
             }
             cursor = cursor + duration
         }
-        let session = AVAssetExportSession(asset: composition, presetName: AVAssetExportPresetPassthrough)
-        try await export(session, to: output, as: .mp4)
+        guard let videoTrack = composition.tracks(withMediaType: .video).first else {
+            throw MediaKitError.noVideoTrack
+        }
+        let audioTrack = composition.tracks(withMediaType: .audio).first
+        try await staged(output, as: .mp4) { temporary in
+            try await MediaTranscoder.copyCompressed(asset: composition, video: videoTrack, audio: audioTrack,
+                                                     to: temporary, as: .mp4)
+        }
     }
 
-    /// 只在导出成功后替换目标，确保中断时不会把半成品误认成可恢复的阶段产物。
-    private static func export(_ session: AVAssetExportSession?, to output: URL, as type: AVFileType) async throws {
-        guard let session else { throw MediaKitError.cannotExport }
+    /// 先写同目录临时文件，全部成功后再替换目标：中断或失败都不会破坏上一次已落盘的结果。
+    private static func staged(_ output: URL, as type: AVFileType, _ body: (URL) async throws -> Void) async throws {
         let fm = FileManager.default
         let directory = output.deletingLastPathComponent()
         try fm.createDirectory(at: directory, withIntermediateDirectories: true)
@@ -81,7 +104,7 @@ enum MediaKit {
             .appendingPathExtension(type == .m4a ? "m4a" : "mp4")
         defer { if fm.fileExists(atPath: temporary.path) { try? fm.removeItem(at: temporary) } }
         try Task.checkCancellation()
-        try await session.export(to: temporary, as: type)
+        try await body(temporary)
         try Task.checkCancellation()
         if fm.fileExists(atPath: output.path) {
             _ = try fm.replaceItemAt(output, withItemAt: temporary)

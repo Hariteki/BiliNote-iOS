@@ -50,6 +50,7 @@
 		992957E667F7CBA1954BBE70 /* WidgetProgress.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A11A3F8A0EDAF8977AD8F8B /* WidgetProgress.swift */; };
 		9FAC394C6C62B7C3C166F484 /* ASRTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 03AB4D6C3CF04065899AE802 /* ASRTests.swift */; };
 		B0F682587E6A23B56A969E29 /* BiliModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = D95F07B5301FF7EA00CB4420 /* BiliModels.swift */; };
+		B4222885FFADFF3D3AFE1469 /* MediaTranscoder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8966F37AE5BECE6EA094B0CE /* MediaTranscoder.swift */; };
 		B81E5DF9BDDDDA7F8D78CEAB /* FavoritesPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFAE69DC590C0E3E0C9676C1 /* FavoritesPage.swift */; };
 		B90AAB048159D15CFD407FB2 /* BiliDownload.swift in Sources */ = {isa = PBXBuildFile; fileRef = 062D92DA22E44B214055B7DC /* BiliDownload.swift */; };
 		B9404CFB73513CFCD89A64F6 /* HttpKit.swift in Sources */ = {isa = PBXBuildFile; fileRef = 78A20734F2BB901366093491 /* HttpKit.swift */; };
@@ -160,6 +161,7 @@
 		7C62A3524A24A943CA2BA8D7 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		7D8D24B27EC40D5B540B719F /* TestResources */ = {isa = PBXFileReference; lastKnownFileType = folder; path = TestResources; sourceTree = SOURCE_ROOT; };
 		819646CD5FBA8F1E7E47BEA2 /* WavReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WavReader.swift; sourceTree = "<group>"; };
+		8966F37AE5BECE6EA094B0CE /* MediaTranscoder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaTranscoder.swift; sourceTree = "<group>"; };
 		8C0DDBAFB7766B0093C8CF56 /* LLMASR.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LLMASR.swift; sourceTree = "<group>"; };
 		936C173C0D9C360532A4D354 /* LLMClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LLMClient.swift; sourceTree = "<group>"; };
 		955DDDB63E72D6A0C75D8BDC /* Postprocess.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Postprocess.swift; sourceTree = "<group>"; };
@@ -319,6 +321,7 @@
 			children = (
 				6102924E08168E5B93B4FDAC /* MediaFrames.swift */,
 				FA50F24C5D3EF870B275C0F6 /* MediaKit.swift */,
+				8966F37AE5BECE6EA094B0CE /* MediaTranscoder.swift */,
 			);
 			path = Media;
 			sourceTree = "<group>";
@@ -502,7 +505,7 @@
 			isa = PBXProject;
 			attributes = {
 				BuildIndependentTargetsInParallel = YES;
-				LastUpgradeCheck = 1600;
+				LastUpgradeCheck = 1430;
 				TargetAttributes = {
 					299DFD4727D1B29C6FB5216E = {
 						ProvisioningStyle = Automatic;
@@ -534,8 +537,8 @@
 			projectRoot = "";
 			targets = (
 				FF4367B56B1A5A35480D5476 /* BiliNote */,
-				8B11AE6DC9FA7D610EC3ED8C /* BiliNoteWidget */,
 				299DFD4727D1B29C6FB5216E /* BiliNoteTests */,
+				8B11AE6DC9FA7D610EC3ED8C /* BiliNoteWidget */,
 			);
 		};
 /* End PBXProject section */
@@ -620,6 +623,7 @@
 				6FB646BE0BD08658D628E2DA /* LLMVision.swift in Sources */,
 				79FF4D0A8E03FEAB21D00096 /* MediaFrames.swift in Sources */,
 				BED12C67CB844D9F86819D61 /* MediaKit.swift in Sources */,
+				B4222885FFADFF3D3AFE1469 /* MediaTranscoder.swift in Sources */,
 				69FFA8CB67D29C4E124D424C /* MediaTransfers.swift in Sources */,
 				6F848F4A2AEFB8A4D6B8C7AD /* NoteChat.swift in Sources */,
 				D2654198BCB6405FEEBDBAA9 /* NoteDocument.swift in Sources */,

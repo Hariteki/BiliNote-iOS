@@ -131,6 +131,7 @@ struct LLMASR: Sendable {
 
 extension ASRAudio {
     /// 按时间轴切成独立可解码的 M4A，逐片上传和清理，避免字节截断破坏容器。
+    /// 每片经 AVMutableComposition 把目标区间平移到零点（时间戳连续），再走 PCM→AAC 转码。
     func chunks(limit: Int, consume: (URL, Double, Double) async throws -> Void) async throws {
         if bytes <= limit {
             try await consume(asset.url, 0, duration)
@@ -144,13 +145,16 @@ extension ASRAudio {
             let url = URL.temporaryDirectory.appending(path: UUID().uuidString).appendingPathExtension("m4a")
             defer { try? FileManager.default.removeItem(at: url) }
             let length = min(duration - start, window)
-            guard let exporter = AVAssetExportSession(asset: asset, presetName: AVAssetExportPresetAppleM4A) else {
+            let piece = AVMutableComposition()
+            guard let audio = piece.addMutableTrack(withMediaType: .audio,
+                                                    preferredTrackID: kCMPersistentTrackID_Invalid) else {
                 throw MediaKitError.cannotExport
             }
             let offset = CMTime(seconds: start, preferredTimescale: 48_000)
-            exporter.timeRange = CMTimeRange(start: range.start + offset,
-                duration: CMTime(seconds: length, preferredTimescale: 48_000))
-            try await exporter.export(to: url, as: .m4a)
+            try audio.insertTimeRange(CMTimeRange(start: range.start + offset,
+                                                  duration: CMTime(seconds: length, preferredTimescale: 48_000)),
+                                      of: track, at: .zero)
+            try await MediaTranscoder.transcodeToAAC(asset: piece, audio: audio, to: url)
             guard let size = try url.resourceValues(forKeys: [.fileSizeKey]).fileSize, size > 0 else {
                 throw MediaKitError.cannotExport
             }
