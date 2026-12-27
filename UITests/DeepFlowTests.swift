@@ -166,8 +166,14 @@ final class DeepFlowTests: XCTestCase {
 
         // 1) 入队
         XCTAssertTrue(typeVideoID(id, into: app), "输入框未能写入 BV 号")
+        // 收起键盘：优先键盘工具栏「完成」；若按钮仍被键盘挡着/未实例化，用下拉交互把键盘带走
         let done = app.buttons["完成"].firstMatch
-        if done.exists { done.tap() }
+        if done.waitForExistence(timeout: 1.5) { done.tap() }
+        if !app.buttons["加入识别队列"].waitForExistence(timeout: 2) { app.swipeUp() }
+        guard app.buttons["加入识别队列"].waitForExistence(timeout: 3) else {
+            XCTFail("找不到加入识别队列按钮")
+            return
+        }
         app.buttons["加入识别队列"].firstMatch.tap()
         XCTAssertTrue(app.staticTexts[id].waitForExistence(timeout: 15), "任务未入队")
         shot(app, "\(shots)-20-enqueued")
@@ -216,18 +222,21 @@ final class DeepFlowTests: XCTestCase {
         Thread.sleep(forTimeInterval: 1.0)
         shot(app, "\(shots)-24-note")
         app.segmentedControls.firstMatch.buttons["原文"].tap()
-        let segs = app.staticTexts.containing(NSPredicate(format: "label CONTAINS '条片段'")).firstMatch
-        XCTAssertTrue(segs.waitForExistence(timeout: 5), "原文面板未显示转写片段")
-        shot(app, "\(shots)-25-transcript")
-
         if expectSpeech {
-            // 原文面板里应出现真实的中文转写（排除「共 N 条片段」这类固定文案）
+            // 有口播：原文面板应出现真实转写片段（排除「共 N 条片段」这类固定文案）
+            let segs = app.staticTexts.containing(NSPredicate(format: "label CONTAINS '条片段'")).firstMatch
+            XCTAssertTrue(segs.waitForExistence(timeout: 5), "原文面板未显示转写片段")
+            shot(app, "\(shots)-25-transcript")
             let labels = app.staticTexts.allElementsBoundByIndex.map(\.label)
                 .filter { $0.count >= 6 && !$0.contains("条片段") && !$0.contains("视频笔记") }
             let chinese = labels.contains { label in
                 label.unicodeScalars.contains { (0x4E00...0x9FFF).contains($0.value) }
             }
             XCTAssertTrue(chinese, "原文面板未见中文转写内容：\(labels.prefix(8))")
+        } else {
+            // 纯音乐/环境声：BGM 事件片段被过滤 → 转写为空 → 原文面板显示空态，笔记走纯画面兜底
+            XCTAssertTrue(app.staticTexts["暂无转写内容"].waitForExistence(timeout: 5), "纯音乐视频的原文面板应为空态")
+            shot(app, "\(shots)-25-transcript")
         }
     }
 
