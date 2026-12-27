@@ -40,15 +40,15 @@ enum Aura {
     static var ink2: Color { dyn("#3F4B62", "#A9B1C4") }
     static var ink3: Color { dyn("#5C6880", "#838DA6") }
 
-    // 强调（2026-12-28 清淡化：参考 Radix Colors indigo/violet 结构，饱和度由 ~70% 降到 ~48–52%）
-    // 渐变三端对白字：4.62 / 5.45 / 4.95；accentText 对 surface 5.94 / canvas 5.69 / sunken 5.14 / 13% tint 4.93
-    static var accentText: Color { dyn("#5952BC", "#ADB0E6") }
-    static var accentTint: Color { dyn("#5952BC", "#ADB0E6").opacity(0.13) }
+    // 强调（v2.6 主题色重定「鸢尾电光 Iris Volt」：参考 Tailwind Indigo 500/600 + Stripe #635BFF + Apple systemIndigo 的明快蓝紫区间，饱和度 ~75–86%）
+    // 渐变三端对白字：4.80 / 5.25 / 4.73；accentText 对 surface 5.97 / canvas 5.72 / sunken 5.17 / 13% tint 4.93（深色 #B3AAFF 对 surface 7.64 / tint 5.88）
+    static var accentText: Color { dyn("#4F46E5", "#B3AAFF") }
+    static var accentTint: Color { dyn("#4F46E5", "#B3AAFF").opacity(0.13) }
     static let accentFill = LinearGradient(
         colors: [
-            Color(hex: "#586FCA"),   // 长春花蓝：白字 4.62
-            Color(hex: "#625BC8"),   // 靛紫：白字 5.45
-            Color(hex: "#7C5DC6"),   // 薰衣草紫：白字 4.95
+            Color(hex: "#4F63F0"),   // 晴空蓝紫：白字 4.80
+            Color(hex: "#5B55F0"),   // 鸢尾靛紫：白字 5.25
+            Color(hex: "#8B4DF2"),   // 鸢尾紫：白字 4.73
         ],
         startPoint: .topLeading, endPoint: .bottomTrailing
     )
@@ -121,10 +121,10 @@ struct AuraBackground: View {
             if scheme == .light {
                 GeometryReader { geo in
                     let w = geo.size.width
-                    RadialGradient(colors: [Color(hex: "#8B86E8").opacity(0.09), .clear],
+                    RadialGradient(colors: [Color(hex: "#7C7CFF").opacity(0.10), .clear],
                                    center: .topLeading, startRadius: 0, endRadius: w * 0.85)
                     .frame(width: w, height: 320)
-                    RadialGradient(colors: [Color(hex: "#8FD2E4").opacity(0.05), .clear],
+                    RadialGradient(colors: [Color(hex: "#72D8F2").opacity(0.06), .clear],
                                    center: .topTrailing, startRadius: 0, endRadius: w * 0.6)
                     .frame(width: w, height: 240)
                     .offset(y: 40)
@@ -244,7 +244,7 @@ struct AuraGlowModifier: ViewModifier {
     @Environment(\.colorScheme) private var scheme
 
     func body(content: Content) -> some View {
-        content.shadow(color: enabled ? Aura.accentText.opacity(scheme == .dark ? 0.30 : 0.24) : .clear,
+        content.shadow(color: enabled ? Aura.accentText.opacity(scheme == .dark ? 0.38 : 0.30) : .clear,
                        radius: 10, x: 0, y: 8)
     }
 }
