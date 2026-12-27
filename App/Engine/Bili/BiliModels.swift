@@ -173,7 +173,7 @@ struct FavFoldersData: Decodable {
         let attr: Int?
     }
 }
-struct FavFolder: Codable, Sendable {
+struct FavFolder: Codable, Hashable, Sendable {
     var id: Int64
     var fid: Int64
     var title: String

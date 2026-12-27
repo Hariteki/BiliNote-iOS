@@ -124,7 +124,7 @@ struct CreatePage: View {
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 10)
-            .auraInset(radius: 14)
+            .auraInset(radius: AuraRadius.control)
 
             if invalid {
                 Label("无法识别视频，请检查链接或编号", systemImage: "exclamationmark.circle")
@@ -142,7 +142,7 @@ struct CreatePage: View {
                 .foregroundStyle(Aura.ink)
                 .textFieldStyle(.plain)
                 .padding(.horizontal, 12)
-                .padding(.vertical, 9)
+                .padding(.vertical, 10)
                 .auraInset(radius: AuraRadius.small)
 
             optionRow
@@ -285,8 +285,9 @@ private struct OptionsEditor: View {
                         Text("Groq").tag("groq")
                     }
                 }
-                if let problem { Text(problem).foregroundStyle(.red) }
+                if let problem { Text(problem).foregroundStyle(Aura.dangerText) }
             }
+            .auraForm()
             .navigationTitle("生成选项")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -303,5 +304,6 @@ private struct OptionsEditor: View {
         }
         .presentationDetents([.medium, .large])
         .presentationCornerRadius(AuraRadius.sheet)
+        .presentationDragIndicator(.visible)
     }
 }

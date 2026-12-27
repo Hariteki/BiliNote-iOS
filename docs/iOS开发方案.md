@@ -122,3 +122,27 @@
 - **Swift 6 并发**：MarkdownUI 的 block 构建闭包为非隔离，样式统一包进 18 个私有 `View` 包装类型（`AuraMDHeading1…`、`AuraMDBlockquote`、`AuraMDCodeBlock`、`AuraMDTable` 等），在 `body`（MainActor）里应用 SwiftUI 修饰器。
 - **阅读卡间距**：`NotePage` 阅读卡内 `VStack(spacing: 18 → 8)`，与主题段落边距配合（段后 14pt + 8 ≈ 22pt 元素间距）。
 - **验证**：主题预览样例（h2/h3/正文强调/链接/行内代码/引用/列表/任务/表格/代码块/分隔线）浅深两套渲染核对；`ScreenTests` 样例笔记更新为含引用/行内代码/加粗；模拟器 **57 单测 + 2 UI 冒烟全绿**（深测 4 项跳过）；Release arm64 免签构建通过，无新增警告；截图已本地归档（未随仓库发布）。
+
+## UI 设计规范巡检（2026-12-28，Markdown 主题 + Phase A 全量审计）
+
+**巡检口径（5 条）**：① 内距对称——卡片 / 内嵌槽 / 气泡 / 按钮上下、左右成对，光学补偿必须写明原因；② 圆角只用 `AuraRadius`（28 / 24 / 20 / 16 / 14 / 12）；③ 内距只用 `AuraSpace`（20 / 20 大卡 / 16 / 14 / 12）+ 小组件内部参数（2/4/6/8）；④ 同类容器同底色/描边/内距（Form 统一 `auraForm()`；卡片统一 16）；⑤ 热区 ≥44、封面叠加元素距边 6–8。
+
+| # | 位置 | 问题 | 修复 |
+|---|---|---|---|
+| 1 | `AuraMarkdownTheme` 引用块 | 只有 `padding(.top, 11)`，底部内距为 0（文字贴边）；左侧竖条被 r14 圆角裁成月牙 | 上下 12 / 左 15 / 右 14 对称；竖条改 overlay `Capsule`（宽 3，上下各收 13，圆头不再被裁） |
+| 2 | `AuraMarkdownTheme` H2 | 竖条固定 `minHeight 21 + top 2`：上方 2、下方悬空 6，上下不对称 | 竖条改 overlay `Capsule`（宽 4，上下各收 3），高度跟随标题行高 |
+| 3 | `AuraMarkdownTheme` H1 | 上边距 10，与 H2–H6（14–24）节奏不一致 | top 10 → 24 |
+| 4 | `FavoritesPage` | `.listStyle(.plain)` / `.scrollContentBackground(.hidden)` 误挂在 `Section` 上（对 List 无效），登录态仍是系统分组灰底 | 移到 `List`；收藏夹行改卡片行（内距 10 + r20 + 自定义 chevron 收进卡片 + 账号名样式化 section 头）；行点击改 `onTapGesture` + `navigationDestination(item:)`（`FavFolder: Hashable`） |
+| 5 | `SettingsPage` / `SetupForm` / `OptionsEditor` | 设置首页有 Aura 画布，子页（后台与通知 / 存储空间 / 关于 / 生成设置 / 选项面板 / 引导表单）仍是系统灰底 | 新增 `auraForm()`（`scrollContentBackground(.hidden)` + `AuraBackground` + `tint(accentText)`），全部套用；OptionsEditor 错误文字改 `dangerText`、补 drag indicator |
+| 6 | `AuraJobDetailSheet` | 失败卡内距 14 vs 其它卡 16；两处标题下间距 12 / 6 不一致；底部「修改选项 / 删除」不铺满且不等宽 | 统一 padding 16、标题下间距 10；按钮样式新增 `expands` 参数让两按钮等宽铺满 |
+| 7 | `CreatePage` / `NoteChat` 输入 | 主输入 r14 不在圆角档位；备注框垂直内距 9；问答输入条垂直 11（与 44 发送钮差 2pt） | 主输入 r14 → `AuraRadius.control`（16）；备注 v9 → 10；问答输入 v11 → 12（高度 44） |
+| 8 | `NotePage` 原文时间轴 | 节点圆点 `top 7`（中心 11.5）比时间戳胶囊中心（9.2）低 2.3pt | top 7 → 5 |
+| 9 | `NotePage` 公式 / 截图块 | 公式卡 r16 与引用/代码（14）不同档；截图无圆角无描边 | 公式卡 r14（`AuraRadius.inset`）；截图 r12 裁切 + 1px line 描边 |
+| 10 | 圆角 20 硬编码 | 6 处直接写 20，无 token | 新增 `AuraRadius.row = 20`，全部替换（笔记行、任务卡休息态、完成胶囊、问答气泡 ×3、收藏夹行） |
+| 11 | `AuraSoftButtonStyle` | `small` 视觉高 ≈28（规范 34–44），44 热区留 8pt 不可见边，堆叠时底部显空 | 小号 padding v9 / h12、常规 v8 / h14 → 视觉高 ≈34，热区仍 44 |
+| 12 | `AuraDurationBadge` | 11 semibold rounded、高 ≈17、r6、内距 5/2（规范：高 22、r8、白字 12 Medium、内距 6） | 12 Medium rounded、h6 / v4（高 22）、r8；封面内边距统一 6（头图 8） |
+| 13 | `AuraConfigBanner` | 内距 14，且软按钮 5pt 不可见热区使底边视觉更宽 | padding 16 / 16 / 10（底部补偿 5pt 热区），视觉上下对称 |
+| 14 | `AuraSearchField` 清除钮 / 完成胶囊关闭钮 | 热区 30×30 / 32×44 不足 44 | 视觉不变，热区扩到 44×44 |
+| 15 | `FavoriteVideosPage` 底部 CTA | 系统 `.glassProminent` 与全局主按钮语言不一致、无页边距 | 改 `AuraPrimaryButtonStyle` + 左右 20 / 上 8 / 下 10 |
+
+- 验证：Markdown 规范预览（单段引用 / 多段引用+列表、H1–H6、表格、代码有/无语言、分隔线，浅深 4 张）；`ScreenTests` 15 张重拍；模拟器 57 单测 + 2 UI 冒烟全绿（深测 4 项跳过）；Release arm64 免签通过、改动文件零警告；截图已本地归档（未随仓库发布）。

@@ -25,6 +25,7 @@ struct SettingsPage: View {
                     }
                     NavigationLink {
                         Form { GenerationOptionsView(options: $settings.options) }
+                            .auraForm()
                             .navigationTitle("生成设置")
                     } label: {
                         Label("生成设置", systemImage: "slider.horizontal.3")
@@ -63,9 +64,7 @@ struct SettingsPage: View {
                     }
                 }
             }
-            .scrollContentBackground(.hidden)
-            .background { AuraBackground() }
-            .tint(Aura.accentText)
+            .auraForm()
             .navigationTitle("设置")
             .toolbar(.hidden, for: .tabBar)
             .safeAreaInset(edge: .bottom, spacing: 0) { AuraFloatingTabBar(selection: $tab) }
@@ -105,6 +104,7 @@ private struct BackgroundSettings: View {
                 if let error { Text(error).foregroundStyle(.red) }
             }
         }
+        .auraForm()
         .navigationTitle("后台与通知")
         .task(id: phase) {
             if phase == .active { await refresh() }
@@ -132,6 +132,7 @@ private struct CacheSettings: View {
                 Text("保留历史笔记、原片截图、任务进度和本地转写模型。可在“音频转写”中单独管理模型。")
             }
         }
+        .auraForm()
         .navigationTitle("存储空间")
         .task { await refresh() }
         .alert("清理临时缓存？", isPresented: $confirm) {
@@ -179,6 +180,7 @@ private struct AboutPage: View {
                 Text("MarkdownUI、SwiftMath")
             }
         }
+        .auraForm()
         .navigationTitle("关于 BiliNote")
     }
 }

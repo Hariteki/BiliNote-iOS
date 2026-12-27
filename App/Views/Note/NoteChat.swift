@@ -97,10 +97,10 @@ struct NoteChatView: View {
                                     .textSelection(.enabled)
                                     .padding(.horizontal, 14).padding(.vertical, 10)
                                     .background {
-                                        RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Aura.accentTint)
+                                        RoundedRectangle(cornerRadius: AuraRadius.row, style: .continuous).fill(Aura.accentTint)
                                     }
                                     .overlay {
-                                        RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Aura.accentText.opacity(0.18), lineWidth: 1)
+                                        RoundedRectangle(cornerRadius: AuraRadius.row, style: .continuous).strokeBorder(Aura.accentText.opacity(0.18), lineWidth: 1)
                                     }
                             }
                             VStack(alignment: .leading, spacing: 10) {
@@ -137,13 +137,13 @@ struct NoteChatView: View {
                                     .foregroundStyle(Aura.ink2)
                                 }
                             }
-                            .padding(14)
+                            .padding(AuraSpace.inset)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .background {
-                                RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Aura.surface)
+                                RoundedRectangle(cornerRadius: AuraRadius.row, style: .continuous).fill(Aura.surface)
                             }
                             .overlay {
-                                RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Aura.line, lineWidth: 1)
+                                RoundedRectangle(cornerRadius: AuraRadius.row, style: .continuous).strokeBorder(Aura.line, lineWidth: 1)
                             }
                         }
                         .id(item.id)
@@ -155,7 +155,7 @@ struct NoteChatView: View {
                                 .font(.system(size: 15, weight: .medium))
                                 .foregroundStyle(Aura.ink)
                                 .padding(.horizontal, 14).padding(.vertical, 10)
-                                .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Aura.accentTint))
+                                .background(RoundedRectangle(cornerRadius: AuraRadius.row, style: .continuous).fill(Aura.accentTint))
                         }
                         VStack(alignment: .leading, spacing: 10) {
                             HStack(spacing: 8) {
@@ -163,18 +163,18 @@ struct NoteChatView: View {
                                 Text("正在查阅笔记和原文").font(.system(size: 14)).foregroundStyle(Aura.ink2)
                             }
                         }
-                        .padding(14)
+                        .padding(AuraSpace.inset)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .auraSoft(radius: 20)
+                        .auraSoft(radius: AuraRadius.row)
                         .id("pending")
                     }
                     if let error = conversation.error {
                         Label(error, systemImage: "exclamationmark.triangle")
                             .font(.system(size: 13))
                             .foregroundStyle(Aura.dangerText)
-                            .padding(12)
+                            .padding(AuraSpace.block)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Aura.danger.opacity(0.08)))
+                            .background(RoundedRectangle(cornerRadius: AuraRadius.small, style: .continuous).fill(Aura.danger.opacity(0.08)))
                     }
                 }
                 .padding(.horizontal, AuraSpace.page)
@@ -241,7 +241,7 @@ struct NoteChatView: View {
                 .foregroundStyle(Aura.ink)
                 .textFieldStyle(.plain)
                 .padding(.horizontal, 14)
-                .padding(.vertical, 11)
+                .padding(.vertical, 12)
                 .auraInset(radius: 22)
                 .disabled(conversation.pendingQuestion != nil || conversation.unreadable)
             if conversation.pendingQuestion != nil {

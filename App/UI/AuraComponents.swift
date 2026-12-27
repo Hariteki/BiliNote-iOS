@@ -33,6 +33,8 @@ struct AuraPrimaryButtonStyle: ButtonStyle {
 
 struct AuraSoftButtonStyle: ButtonStyle {
     var small = false
+    /// 撑满父容器宽度（任务详情底部的并排按钮用）
+    var expands = false
     @Environment(\.isEnabled) private var enabled
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -41,8 +43,9 @@ struct AuraSoftButtonStyle: ButtonStyle {
         configuration.label
             .font(.system(size: small ? 13 : 15, weight: .medium))
             .foregroundStyle(Aura.ink)
-            .padding(.horizontal, small ? 10 : 14)
-            .padding(.vertical, small ? 6 : 8)
+            .padding(.horizontal, small ? 12 : 14)
+            // 视觉高度：小号 ≈34、常规 ≈34（规范 34–44）；外层 44 只撑热区
+            .padding(.vertical, small ? 9 : 8)
             .background {
                 RoundedRectangle(cornerRadius: AuraRadius.small, style: .continuous)
                     .fill(Aura.surface)
@@ -53,7 +56,7 @@ struct AuraSoftButtonStyle: ButtonStyle {
                     }
                     .opacity(configuration.isPressed ? 0.82 : 1)
             }
-            .frame(minHeight: 44)
+            .frame(maxWidth: expands ? .infinity : nil, minHeight: 44)
             .contentShape(Rectangle())
             .opacity(enabled ? 1 : 0.4)
             .scaleEffect(configuration.isPressed && !reduceMotion ? 0.98 : 1)
@@ -62,6 +65,7 @@ struct AuraSoftButtonStyle: ButtonStyle {
 }
 
 struct AuraDangerButtonStyle: ButtonStyle {
+    var expands = false
     @Environment(\.isEnabled) private var enabled
     @Environment(\.colorScheme) private var scheme
 
@@ -70,7 +74,7 @@ struct AuraDangerButtonStyle: ButtonStyle {
             .font(.system(size: 15, weight: .medium))
             .foregroundStyle(Aura.dangerText)
             .padding(.horizontal, 12)
-            .frame(minWidth: 44, minHeight: 44)
+            .frame(minWidth: expands ? nil : 44, maxWidth: expands ? .infinity : nil, minHeight: 44)
             .background {
                 RoundedRectangle(cornerRadius: AuraRadius.small, style: .continuous)
                     .fill(Aura.danger.opacity(scheme == .dark ? 0.16 : 0.10))
@@ -314,18 +318,18 @@ struct AuraThumb: View {
     }
 }
 
-/// 封面右下角的时长胶囊。
+/// 封面右下角的时长胶囊（规范：高 22、圆角 8、白字 12 Medium tabular、内距 6/4）。
 struct AuraDurationBadge: View {
     let text: String
 
     var body: some View {
         Text(text)
-            .font(.system(size: 11, weight: .semibold, design: .rounded))
+            .font(.system(size: 12, weight: .medium, design: .rounded))
             .monospacedDigit()
             .foregroundStyle(.white)
-            .padding(.horizontal, 5)
-            .padding(.vertical, 2)
-            .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(Aura.scrim.opacity(0.92)))
+            .padding(.horizontal, 6)
+            .padding(.vertical, 4)
+            .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Aura.scrim.opacity(0.92)))
     }
 }
 
@@ -773,7 +777,9 @@ struct AuraSearchField: View {
                     .labelStyle(.iconOnly)
                     .foregroundStyle(Aura.ink3)
                     .buttonStyle(.plain)
-                    .frame(width: 30, height: 30)
+                    .frame(width: 30, height: 30)       // 视觉 30
+                    .contentShape(Rectangle())
+                    .frame(width: 44, height: 44)       // 热区 44
             }
         }
         .padding(.horizontal, 12)
@@ -869,7 +875,10 @@ struct AuraConfigBanner: View {
             Button("设置 AI 模型后即可开始生成", action: action)
                 .buttonStyle(AuraSoftButtonStyle(small: true))
         }
-        .padding(14)
+        // 软按钮外层有 5pt 不可见热区，底部留 10 让视觉边距与顶部 16 对称
+        .padding(.horizontal, AuraSpace.card)
+        .padding(.top, AuraSpace.card)
+        .padding(.bottom, 10)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(RoundedRectangle(cornerRadius: AuraRadius.control, style: .continuous).fill(Aura.warn.opacity(0.10)))
         .overlay {
@@ -902,11 +911,11 @@ struct AuraCompletionBanner: View {
                 .labelStyle(.iconOnly)
                 .buttonStyle(.plain)
                 .foregroundStyle(Aura.ink3)
-                .frame(width: 32, height: 44)
+                .frame(width: 44, height: 44)
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
-        .auraRaised(radius: 20)
+        .auraRaised(radius: AuraRadius.row)
     }
 }
 
@@ -952,7 +961,7 @@ struct AuraJobCard: View {
             AuraThumb(url: job.info?.cover, width: 96, radius: 12, maxPixel: 360)
                 .overlay(alignment: .bottomTrailing) {
                     if let info = job.info, info.duration > 0 {
-                        AuraDurationBadge(text: JobVisuals.duration(info.duration)).padding(4)
+                        AuraDurationBadge(text: JobVisuals.duration(info.duration)).padding(6)
                     }
                 }
             VStack(alignment: .leading, spacing: 4) {
@@ -1058,7 +1067,7 @@ struct AuraJobDetailSheet: View {
                     }
                 }
 
-                VStack(alignment: .leading, spacing: 12) {
+                VStack(alignment: .leading, spacing: 10) {
                     Text("处理进度").font(.system(size: 13, weight: .semibold)).foregroundStyle(Aura.ink2)
                     AuraStageRail(states: JobVisuals.stepStates(for: job))
                     if job.stage.active || job.stage == .paused || job.stage == .systemPaused {
@@ -1070,7 +1079,7 @@ struct AuraJobDetailSheet: View {
                         }
                     }
                 }
-                .padding(16)
+                .padding(AuraSpace.card)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .auraSoft(radius: AuraRadius.control)
 
@@ -1084,7 +1093,7 @@ struct AuraJobDetailSheet: View {
                             .foregroundStyle(Aura.ink)
                             .textSelection(.enabled)
                     }
-                    .padding(14)
+                    .padding(AuraSpace.card)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background(RoundedRectangle(cornerRadius: AuraRadius.control, style: .continuous).fill(Aura.danger.opacity(0.08)))
                     .overlay {
@@ -1093,7 +1102,7 @@ struct AuraJobDetailSheet: View {
                     }
                 }
 
-                VStack(alignment: .leading, spacing: 6) {
+                VStack(alignment: .leading, spacing: 10) {
                     Text("当前选项").font(.system(size: 13, weight: .semibold)).foregroundStyle(Aura.ink2)
                     Text(AuraJobCard.optionsSummary(job.options))
                         .font(.system(size: 13))
@@ -1102,7 +1111,7 @@ struct AuraJobDetailSheet: View {
                         .font(.system(size: 13))
                         .foregroundStyle(Aura.ink2)
                 }
-                .padding(16)
+                .padding(AuraSpace.card)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .auraSoft(radius: AuraRadius.control)
 
@@ -1113,10 +1122,10 @@ struct AuraJobDetailSheet: View {
                     }
                     HStack(spacing: 10) {
                         Button("修改选项", systemImage: "slider.horizontal.3", action: { dismiss(); onOptions() })
-                            .buttonStyle(AuraSoftButtonStyle())
+                            .buttonStyle(AuraSoftButtonStyle(expands: true))
                         Button("删除", systemImage: "trash", role: .destructive, action: { dismiss(); onDelete() })
                             .labelStyle(.titleAndIcon)
-                            .buttonStyle(AuraDangerButtonStyle())
+                            .buttonStyle(AuraDangerButtonStyle(expands: true))
                     }
                 }
             }

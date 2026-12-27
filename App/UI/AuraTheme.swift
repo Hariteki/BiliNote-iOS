@@ -91,7 +91,11 @@ enum Aura {
 enum AuraRadius {
     static let sheet: CGFloat = 28
     static let card: CGFloat = 24
+    /// 行卡 / 聊天气泡（介于卡片 24 与控件 16 之间）
+    static let row: CGFloat = 20
     static let control: CGFloat = 16
+    /// 阅读卡内嵌块（引用 / 代码 / 公式）
+    static let inset: CGFloat = 14
     static let small: CGFloat = 12
 }
 
@@ -99,6 +103,8 @@ enum AuraSpace {
     static let page: CGFloat = 20
     static let card: CGFloat = 16
     static let largeCard: CGFloat = 20
+    /// 卡片内嵌块的内距（引用 / 代码 / 气泡）
+    static let inset: CGFloat = 14
     static let block: CGFloat = 12
 }
 
@@ -157,6 +163,14 @@ extension View {
     /// 仅主 CTA 使用的辉光。
     func auraGlow(enabled: Bool = true) -> some View {
         modifier(AuraGlowModifier(enabled: enabled))
+    }
+
+    /// 设置类 Form 统一外观：隐藏系统分组底色、铺 Aura 画布、强调色。
+    /// 根页与所有二级子页共用，避免出现「首页有画布、子页是系统灰底」的断层。
+    func auraForm() -> some View {
+        scrollContentBackground(.hidden)
+            .background { AuraBackground() }
+            .tint(Aura.accentText)
     }
 }
 

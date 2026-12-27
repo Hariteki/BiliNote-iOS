@@ -84,6 +84,7 @@ struct SetupForm: View {
         }
         .id(step)
         .disabled(action != nil)
+        .auraForm()
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

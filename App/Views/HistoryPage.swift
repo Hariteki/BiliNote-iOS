@@ -162,14 +162,14 @@ struct NotesPage: View {
         }
         .padding(.vertical, 10)
         .padding(.horizontal, 12)
-        .auraSoft(radius: 20)
+        .auraSoft(radius: AuraRadius.row)
         .overlay {
             if isSelected {
-                RoundedRectangle(cornerRadius: 20, style: .continuous)
+                RoundedRectangle(cornerRadius: AuraRadius.row, style: .continuous)
                     .strokeBorder(Aura.accentText, lineWidth: 1.5)
             }
         }
-        .contentShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .contentShape(RoundedRectangle(cornerRadius: AuraRadius.row, style: .continuous))
         .onTapGesture {
             if editing {
                 if isSelected { selected.remove(job.id) } else { selected.insert(job.id) }
@@ -214,7 +214,7 @@ struct NoteCard: View {
                       localFallback: job.directory.appending(path: "images/0.jpg"))
                 .overlay(alignment: .bottomTrailing) {
                     if let info = job.info, info.duration > 0 {
-                        AuraDurationBadge(text: JobVisuals.duration(info.duration)).padding(4)
+                        AuraDurationBadge(text: JobVisuals.duration(info.duration)).padding(6)
                     }
                 }
             VStack(alignment: .leading, spacing: 4) {

@@ -15,6 +15,7 @@ struct FavoritesPage: View {
     @State private var query = ""
     @State private var showLogin = false
     @State private var confirmLogout = false
+    @State private var openedFolder: FavFolder?
 
     var body: some View {
         NavigationStack {
@@ -87,34 +88,30 @@ struct FavoritesPage: View {
         return List {
             if let error = model.error {
                 FavoriteRetry(message: error) { Task { await model.refresh() } }
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
             }
-            Section(model.name) {
+            Section {
                 ForEach(folders, id: \.id) { folder in
-                    NavigationLink {
-                        FavoriteVideosPage(folder: folder, processed: processed, enqueue: enqueue)
-                    } label: {
-                        HStack(spacing: 12) {
-                            FavoriteCover(url: folder.cover, symbol: folder.isDefault ? "star.fill" : "folder.fill",
-                                          title: folder.title)
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text(folder.title).font(.system(size: 16, weight: .semibold)).foregroundStyle(Aura.ink)
-                                Text("\(folder.mediaCount) 个视频")
-                                    .font(.system(size: 13))
-                                    .foregroundStyle(Aura.ink2)
-                            }
-                        }
-                        .padding(10)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .auraSoft(radius: 20)
-                        .accessibilityElement(children: .combine)
+                    folderRow(folder)
                         .listRowBackground(Color.clear)
                         .listRowSeparator(.hidden)
                         .listRowInsets(EdgeInsets(top: 6, leading: 20, bottom: 6, trailing: 20))
-                    }
+                }
+            } header: {
+                if !model.name.isEmpty {
+                    Text(model.name)
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(Aura.ink2)
+                        .textCase(nil)
                 }
             }
-            .listStyle(.plain)
-            .scrollContentBackground(.hidden)
+        }
+        .listStyle(.plain)
+        .scrollContentBackground(.hidden)
+        .tint(Aura.accentText)
+        .navigationDestination(item: $openedFolder) { folder in
+            FavoriteVideosPage(folder: folder, processed: processed, enqueue: enqueue)
         }
         .overlay {
             if folders.isEmpty && model.error == nil {
@@ -127,6 +124,31 @@ struct FavoritesPage: View {
         }
         .refreshable { await model.refresh() }
         .searchable(text: $query, prompt: "搜索收藏夹")
+    }
+
+    /// 收藏夹卡片行：整行可点（自定义 chevron 收进卡片内，避免系统 DisclosureIndicator 落在卡片外）。
+    private func folderRow(_ folder: FavFolder) -> some View {
+        HStack(spacing: 12) {
+            FavoriteCover(url: folder.cover, symbol: folder.isDefault ? "star.fill" : "folder.fill",
+                          title: folder.title)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(folder.title).font(.system(size: 16, weight: .semibold)).foregroundStyle(Aura.ink)
+                Text("\(folder.mediaCount) 个视频")
+                    .font(.system(size: 13))
+                    .foregroundStyle(Aura.ink2)
+            }
+            Spacer(minLength: 4)
+            Image(systemName: "chevron.right")
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(Aura.ink3)
+                .accessibilityHidden(true)
+        }
+        .padding(10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .auraSoft(radius: AuraRadius.row)
+        .contentShape(RoundedRectangle(cornerRadius: AuraRadius.row, style: .continuous))
+        .onTapGesture { openedFolder = folder }
+        .accessibilityAction(named: "打开收藏夹") { openedFolder = folder }
     }
 }
 

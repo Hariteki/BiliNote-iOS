@@ -193,12 +193,19 @@ struct NotePage: View {
                     .padding(.vertical, 10)
                     .padding(.horizontal, 12)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .auraInset(radius: AuraRadius.control)
+                    .auraInset(radius: AuraRadius.inset)
                 case .screenshot(let item):
-                    Button { preview = item } label: { NotePhoto(item: item) }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel(item.label)
-                        .accessibilityHint("全屏浏览原片截图")
+                    Button { preview = item } label: {
+                        NotePhoto(item: item)
+                            .clipShape(RoundedRectangle(cornerRadius: AuraRadius.small, style: .continuous))
+                            .overlay {
+                                RoundedRectangle(cornerRadius: AuraRadius.small, style: .continuous)
+                                    .strokeBorder(Aura.line, lineWidth: 1)
+                            }
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(item.label)
+                    .accessibilityHint("全屏浏览原片截图")
                 }
             }
             if document.parts.isEmpty {
@@ -245,7 +252,7 @@ struct NotePage: View {
                             Circle()
                                 .strokeBorder(Aura.accentText, lineWidth: 1.8)
                                 .frame(width: 9, height: 9)
-                                .padding(.top, 7)
+                                .padding(.top, 5)   // 与时间戳胶囊（高 18）光学居中
                             VStack(alignment: .leading, spacing: 4) {
                                 if let url = videoLink(at: seconds) {
                                     Link(destination: url) {

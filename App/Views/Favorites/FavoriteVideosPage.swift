@@ -73,12 +73,11 @@ struct FavoriteVideosPage: View {
                     selected.removeAll()
                 } label: {
                     Label("加入队列（\(selected.count)）", systemImage: "text.badge.plus")
-                        .font(.headline)
-                        .padding(.horizontal)
                 }
-                .buttonStyle(.glassProminent)
-                .controlSize(.large)
-                .padding(.bottom, 8)
+                .buttonStyle(AuraPrimaryButtonStyle())
+                .padding(.horizontal, AuraSpace.page)
+                .padding(.top, 8)
+                .padding(.bottom, 10)
                 .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
             }
         }

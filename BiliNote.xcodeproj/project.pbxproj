@@ -55,6 +55,7 @@
 		97ACB2068CBE1D56B22EC90D /* TaskEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3AF3E4BB46C5B789D6B747FF /* TaskEngine.swift */; };
 		992957E667F7CBA1954BBE70 /* WidgetProgress.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A11A3F8A0EDAF8977AD8F8B /* WidgetProgress.swift */; };
 		9FAC394C6C62B7C3C166F484 /* ASRTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 03AB4D6C3CF04065899AE802 /* ASRTests.swift */; };
+		AE262AD01271CA2BA3563710 /* AuraMarkdownTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D6A8DF4309D528BB2D91805 /* AuraMarkdownTheme.swift */; };
 		B0F682587E6A23B56A969E29 /* BiliModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = D95F07B5301FF7EA00CB4420 /* BiliModels.swift */; };
 		B4222885FFADFF3D3AFE1469 /* MediaTranscoder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8966F37AE5BECE6EA094B0CE /* MediaTranscoder.swift */; };
 		B81E5DF9BDDDDA7F8D78CEAB /* FavoritesPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFAE69DC590C0E3E0C9676C1 /* FavoritesPage.swift */; };
@@ -159,6 +160,7 @@
 		459F2F5297523DA6DA285602 /* BiliNoteWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BiliNoteWidget.swift; sourceTree = "<group>"; };
 		4995FA5A0639EF676DEE8EE7 /* ASRModelStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ASRModelStore.swift; sourceTree = "<group>"; };
 		4D2B9EB956F7B99D65B8FFC4 /* BiliDownloadTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BiliDownloadTests.swift; sourceTree = "<group>"; };
+		4D6A8DF4309D528BB2D91805 /* AuraMarkdownTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuraMarkdownTheme.swift; sourceTree = "<group>"; };
 		4E9EF14D9D381FBDE67EC0B9 /* BiliApiTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BiliApiTests.swift; sourceTree = "<group>"; };
 		511CBD80293C45156C2426DB /* AuraComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuraComponents.swift; sourceTree = "<group>"; };
 		5278EC57F858A7027368D17E /* BiliLoginSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BiliLoginSheet.swift; sourceTree = "<group>"; };
@@ -438,6 +440,7 @@
 		D204E945C1FC8FECD72C24A7 /* Note */ = {
 			isa = PBXGroup;
 			children = (
+				4D6A8DF4309D528BB2D91805 /* AuraMarkdownTheme.swift */,
 				FDF5E798F57B30A448C0074D /* NoteChat.swift */,
 				C226ECBA1A9FEDFA835C9E12 /* NoteDocument.swift */,
 				2AA06C96EDD374FDB3A1A97A /* NoteGallery.swift */,
@@ -686,6 +689,7 @@
 				4559F405FA74A8C249FD1E57 /* ASRModelStore.swift in Sources */,
 				CF0BB75D0CCE6D6F01743443 /* AppSettings.swift in Sources */,
 				3BCA1CC59D86071172B821AE /* AuraComponents.swift in Sources */,
+				AE262AD01271CA2BA3563710 /* AuraMarkdownTheme.swift in Sources */,
 				44E518A0946183E70F97423A /* AuraTheme.swift in Sources */,
 				EA29E1AF51A94E1649C90D7B /* BCutASR.swift in Sources */,
 				8BFF2959DE34EA2D803021BD /* BiliApi.swift in Sources */,

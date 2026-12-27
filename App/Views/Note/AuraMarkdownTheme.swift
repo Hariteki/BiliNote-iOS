@@ -68,29 +68,30 @@ private struct AuraMDHeading1: View {
                     FontSize(.em(1.62))
                 }
         }
-        .markdownMargin(top: 10, bottom: 14)
+        .markdownMargin(top: 24, bottom: 14)
     }
 }
 
 private struct AuraMDHeading2: View {
     let label: BlockConfiguration.Label
     var body: some View {
-        HStack(alignment: .top, spacing: 10) {
-            RoundedRectangle(cornerRadius: 2.5, style: .continuous)
-                .fill(Aura.accentFill)
-                .frame(width: 4)
-                .frame(minHeight: 21)
-                .padding(.top, 2)
-            label
-                .fixedSize(horizontal: false, vertical: true)
-                .relativeLineSpacing(.em(0.1))
-                .markdownTextStyle {
-                    FontWeight(.bold)
-                    FontSize(.em(1.3))
-                }
-                .padding(.trailing, 2)
-        }
-        .markdownMargin(top: 24, bottom: 10)
+        label
+            .fixedSize(horizontal: false, vertical: true)
+            .relativeLineSpacing(.em(0.1))
+            .markdownTextStyle {
+                FontWeight(.bold)
+                FontSize(.em(1.3))
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.leading, 14)          // 4pt 竖条 + 10pt 间距
+            .overlay(alignment: .leading) {
+                // 竖条高度跟随标题行高、上下各收 3pt，避免原来固定 minHeight 造成的上下不对称
+                Capsule()
+                    .fill(Aura.accentFill)
+                    .frame(width: 4)
+                    .padding(.vertical, 3)
+            }
+            .markdownMargin(top: 24, bottom: 10)
     }
 }
 
@@ -161,23 +162,28 @@ private struct AuraMDParagraph: View {
 private struct AuraMDBlockquote: View {
     let label: BlockConfiguration.Label
     var body: some View {
-        HStack(spacing: 0) {
-            RoundedRectangle(cornerRadius: 2, style: .continuous)
-                .fill(Aura.accentFill)
-                .frame(width: 3)
-            label
-                .markdownTextStyle { ForegroundColor(Aura.ink2) }
-                .padding(.horizontal, 12)
-                .padding(.top, 11)
-        }
-        .fixedSize(horizontal: false, vertical: true)
-        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Aura.accentTint))
-        .overlay {
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .strokeBorder(Aura.accentText.opacity(0.14), lineWidth: 1)
-        }
-        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .markdownMargin(top: 4, bottom: 16)
+        label
+            .markdownTextStyle { ForegroundColor(Aura.ink2) }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .fixedSize(horizontal: false, vertical: true)
+            // 上下对称 12；左 15（3pt 竖条 + 12 间距）；右 14
+            .padding(.vertical, 12)
+            .padding(.leading, 15)
+            .padding(.trailing, AuraSpace.inset)
+            .background(RoundedRectangle(cornerRadius: AuraRadius.inset, style: .continuous).fill(Aura.accentTint))
+            .overlay(alignment: .leading) {
+                // 竖条内收 13pt：两端为圆头，不再被卡片大圆角裁成月牙
+                Capsule()
+                    .fill(Aura.accentFill)
+                    .frame(width: 3)
+                    .padding(.vertical, 13)
+            }
+            .overlay {
+                RoundedRectangle(cornerRadius: AuraRadius.inset, style: .continuous)
+                    .strokeBorder(Aura.accentText.opacity(0.14), lineWidth: 1)
+            }
+            .clipShape(RoundedRectangle(cornerRadius: AuraRadius.inset, style: .continuous))
+            .markdownMargin(top: 4, bottom: 16)
     }
 }
 
@@ -207,11 +213,11 @@ private struct AuraMDCodeBlock: View {
                     }
             }
         }
-        .padding(14)
+        .padding(AuraSpace.inset)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Aura.sunken))
+        .background(RoundedRectangle(cornerRadius: AuraRadius.inset, style: .continuous).fill(Aura.sunken))
         .overlay {
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
+            RoundedRectangle(cornerRadius: AuraRadius.inset, style: .continuous)
                 .strokeBorder(Aura.line, lineWidth: 1)
         }
         .markdownMargin(top: 4, bottom: 16)
@@ -278,9 +284,9 @@ private struct AuraMDTable: View {
                 if row == 0 { return Aura.sunken }
                 return row % 2 == 0 ? Aura.sunken.opacity(0.28) : Color.clear
             }))
-            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: AuraRadius.small, style: .continuous))
             .overlay {
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                RoundedRectangle(cornerRadius: AuraRadius.small, style: .continuous)
                     .strokeBorder(Aura.lineStrong, lineWidth: 1)
             }
             .markdownMargin(top: 4, bottom: 16)
