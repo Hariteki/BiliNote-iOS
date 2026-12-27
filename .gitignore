@@ -1,0 +1,21 @@
+# Xcode
+*.xcodeproj/xcuserdata
+*.xcworkspace/xcuserdata
+xcuserdata/
+DerivedData/
+build/
+*.ipa
+*.dSYM.zip
+.swiftpm/
+
+# SPM
+.build/
+Package.resolved
+
+# 大文件（跑 scripts/fetch-test-resources.sh 恢复）
+Vendor/
+TestResources/SenseVoice/
+TestResources/silero_vad.onnx
+
+# macOS
+.DS_Store

@@ -1,0 +1,992 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		0001A29B6E4A090181520178 /* WidgetProgress.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB463F6D0B3225A95FFD548A /* WidgetProgress.swift */; };
+		07DFA78DED206A4C9D55E670 /* LLMVision.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF122E13E04DE2A809C28493 /* LLMVision.swift */; };
+		0BE5FCE23AF2CD43EF1A1C55 /* SettingsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5B4ED2BE3C70292BB1EB139 /* SettingsTests.swift */; };
+		10F1017E930D0F8803F70CF2 /* SenseVoiceASR.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA81EBFF996226BB4307CE4F /* SenseVoiceASR.swift */; };
+		12557B57708E40D40D8DC938 /* SetupForm.swift in Sources */ = {isa = PBXBuildFile; fileRef = 16B0FD5E747A6F0AA771446B /* SetupForm.swift */; };
+		12D5B737E3E02F8F7150A2B6 /* BCutASR.swift in Sources */ = {isa = PBXBuildFile; fileRef = 06F230CF1192495C3D6047BF /* BCutASR.swift */; };
+		15360AA26C3E05BA9A2BA047 /* SwiftMath in Frameworks */ = {isa = PBXBuildFile; productRef = D8EB9825AC024EE1BD89ECF1 /* SwiftMath */; };
+		1757ECD35C1BAAD57272E4C0 /* BiliLoginService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F9F4B2CA457B408528A2D81 /* BiliLoginService.swift */; };
+		18F42F01FF7601161EFB853D /* FavoriteVideosPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2CF61B82F528BC0DEC57F72D /* FavoriteVideosPage.swift */; };
+		1B11F8B01EF8D26A40A6E8F9 /* LLMSummary.swift in Sources */ = {isa = PBXBuildFile; fileRef = 155D2B9F2DFB34785F65851A /* LLMSummary.swift */; };
+		1B9CC9CEA75B2DEB53DE4804 /* Postprocess.swift in Sources */ = {isa = PBXBuildFile; fileRef = 34DC0E26A1ABB3044C1034EF /* Postprocess.swift */; };
+		1ED605D5FF30A73AB4BEE0E3 /* NotePage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1167CB792FB3726A891FBCCD /* NotePage.swift */; };
+		1FD430F4EEF69FDCE7591485 /* SherpaOnnxC.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = F7D785D7702079A91A6802BD /* SherpaOnnxC.xcframework */; };
+		23A59D84C36CEA77298AE3FC /* NotePipeline.swift in Sources */ = {isa = PBXBuildFile; fileRef = 277543398E6606C79001883C /* NotePipeline.swift */; };
+		24ACEC120DE0D9CC6C5D2445 /* LLMASR.swift in Sources */ = {isa = PBXBuildFile; fileRef = EDAF7C2910CDE3974982A64F /* LLMASR.swift */; };
+		2AB014C48965DC740DE0A592 /* FormEncode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5319EAF946CAB3CED0AE696D /* FormEncode.swift */; };
+		2EF38DC6074501589F5B263B /* NoteMarkdown.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6781CEF2AA1C8A2002015329 /* NoteMarkdown.swift */; };
+		31FBDE555E0D4E189B02B952 /* BiliDownload.swift in Sources */ = {isa = PBXBuildFile; fileRef = 688585545F46E6A768B28EC9 /* BiliDownload.swift */; };
+		346965053E88DC6F0B8009C5 /* SherpaOnnxC.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = F7D785D7702079A91A6802BD /* SherpaOnnxC.xcframework */; };
+		37D498FDE1577DA40CD5429F /* BiliNoteApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05688D210FD5FEA0C556E8F1 /* BiliNoteApp.swift */; };
+		3C8B2FDBEE8DC38A7D155D94 /* silero_vad.onnx in Resources */ = {isa = PBXBuildFile; fileRef = 9E4B492F9BEC2305513DE9D6 /* silero_vad.onnx */; };
+		459EEB68862E042289113846 /* CookieStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB70C9B6E6F2DB6ABC0B7D5C /* CookieStore.swift */; };
+		4E7C8D262EEF9F9A0215C366 /* AppSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F324B217F444035EAF96EBF /* AppSettings.swift */; };
+		5815552EF475DC883A645F36 /* ProcessGuard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 18314A0AE0ED23573F744235 /* ProcessGuard.swift */; };
+		5C58D7BDCF517C0E2E176ED9 /* SherpaOnnxC.xcframework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = F7D785D7702079A91A6802BD /* SherpaOnnxC.xcframework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+		5E210DD2DBAB1A30E8FD1ED4 /* MarkdownUI in Frameworks */ = {isa = PBXBuildFile; productRef = 2014DA60E9250C4391EB0A1F /* MarkdownUI */; };
+		63A9537D68F284045D5B6BD8 /* ScreenTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8641B3E9B123E488CABAB786 /* ScreenTests.swift */; };
+		65717265773F9508F2B23F44 /* Keychain.swift in Sources */ = {isa = PBXBuildFile; fileRef = EBF692C90644EAB3CB5C4A95 /* Keychain.swift */; };
+		6C435B06A49FA69608526FE2 /* BiliModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 84B76A1E30788B6477189804 /* BiliModels.swift */; };
+		70A309FAA85D24910F68FE2B /* BiliApi.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7429EC470A41BDBFD2426E79 /* BiliApi.swift */; };
+		748DF0059913BB2D384D3708 /* LLMClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 937E5FE885BAD0F4B2D53193 /* LLMClient.swift */; };
+		76EF67B449B45848591AB5A3 /* ASRModelStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9AA35F09819164D2F9FF39E /* ASRModelStore.swift */; };
+		7E0C0B98ACAEF538CA5C1DF6 /* NoteGallery.swift in Sources */ = {isa = PBXBuildFile; fileRef = EC8D3433E6EB602D4A8C8B43 /* NoteGallery.swift */; };
+		7E49DF9DD029BA2A882DEC99 /* WavReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 84313864A671A35981838D28 /* WavReader.swift */; };
+		7F2D0722C437E480EE898898 /* CloudASR.swift in Sources */ = {isa = PBXBuildFile; fileRef = B66B01F6D758F2DD47F9D24D /* CloudASR.swift */; };
+		8304AF71E8DE20C48EB6BBB2 /* TaskEngineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7BE34A04026698E9B642532 /* TaskEngineTests.swift */; };
+		84075AE9CF25AC2EFA174ED5 /* SherpaSmokeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8B2F01F393D6A12AE6CF3286 /* SherpaSmokeTests.swift */; };
+		93A0D02A0C93E510D16746B8 /* GenerationOptionsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B2199646727FD10272811E8 /* GenerationOptionsView.swift */; };
+		95DE1261ED3E1BE13BEB420B /* MediaFrames.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC2E51A520368166C4CF007F /* MediaFrames.swift */; };
+		996D4E1835B93E63079FDB50 /* NoteDocument.swift in Sources */ = {isa = PBXBuildFile; fileRef = 65B0C462116C208AD0BB23AC /* NoteDocument.swift */; };
+		9EB4D45C884F12FB3259386A /* CreatePage.swift in Sources */ = {isa = PBXBuildFile; fileRef = B6B2596DAE623D14830EC7A1 /* CreatePage.swift */; };
+		9EC7DC24ABFF24D8FD0827A8 /* NoteChat.swift in Sources */ = {isa = PBXBuildFile; fileRef = 06F2153ECDD3980764B13E14 /* NoteChat.swift */; };
+		9EF6F145C42968E1BF14C5BF /* TranscriberFields.swift in Sources */ = {isa = PBXBuildFile; fileRef = A146CC5DC11CFD5E20A18A05 /* TranscriberFields.swift */; };
+		A3183722FFA32153C751D88F /* ASRTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = ADD56E2307ECF74F3C2AA7BA /* ASRTests.swift */; };
+		A364A0EDD5E2C96662C7BF9C /* LLMChat.swift in Sources */ = {isa = PBXBuildFile; fileRef = 55B282DF544AB67AAED337BD /* LLMChat.swift */; };
+		A426E7190AACA995CA4B548E /* BiliLoginSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF6F8875909EDFA5A7B3328F /* BiliLoginSheet.swift */; };
+		A74F2D820911EB443727C243 /* ProgressSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 78A5D4B42E71D0733C900DFF /* ProgressSnapshot.swift */; };
+		A76C73C8A6CD26E831B61378 /* WBISigner.swift in Sources */ = {isa = PBXBuildFile; fileRef = D31AFD9D835F14EC29018EC3 /* WBISigner.swift */; };
+		A933F2F793F963578246A4B1 /* Util.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2D1C16D684AF57D572C84C9 /* Util.swift */; };
+		AC7762A691433529232E212A /* MediaKit.swift in Sources */ = {isa = PBXBuildFile; fileRef = 04263DBD815C48842F83B553 /* MediaKit.swift */; };
+		B2A315371B26B0878F57EEC2 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 2F330F8F1275EF4CC3FAFD93 /* Assets.xcassets */; };
+		B54C93F0F12E237A7985190A /* ASRAudio.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B199CA3FAE076EAE921BB5F /* ASRAudio.swift */; };
+		B9FD86968FCB6A516436AA6D /* TestResources in Resources */ = {isa = PBXBuildFile; fileRef = EE7F83C43275AC399A2E7A87 /* TestResources */; };
+		BB652FF5E641933F0A67FBF9 /* SettingsPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6EBF3F8943C0399382351D78 /* SettingsPage.swift */; };
+		C278485331C090D4264AC211 /* LLMTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 65570CD9052E87DB5A6F0FAE /* LLMTests.swift */; };
+		CBBC0E7523D38361EB11BC23 /* HistoryPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = F07BEEEBC230B92051912275 /* HistoryPage.swift */; };
+		CE5B9F1CD13668E335FADA9D /* BiliDownloadTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA1F5CDFE9C66ED54F7A3650 /* BiliDownloadTests.swift */; };
+		CE89A9531B49A328E9C9A198 /* MediaTransfers.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C7ECC163F7130B82247F1EB /* MediaTransfers.swift */; };
+		D1B7E35A165B6A562F9BF1E6 /* BiliNoteWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = E958D33DC4E53CCD1B65C119 /* BiliNoteWidget.swift */; };
+		D43433D7AC01E3D608B2671B /* BiliApiTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2A014533FF69BD4101F5726 /* BiliApiTests.swift */; };
+		D6DAD05C9B41014FD0B973B9 /* WidgetProgressTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 299DBB1C9096915AD8E1C728 /* WidgetProgressTests.swift */; };
+		D8D9EDC20299283E4FC101EF /* FavoritesPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1FD5F3A47A6F7BB7371F4197 /* FavoritesPage.swift */; };
+		DA6F616B4BC34CA2BCC18C69 /* FavoritesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B8A8D439D68FD4866D02ADE4 /* FavoritesTests.swift */; };
+		DB9CD8CE6D652978AC06CA1B /* ProgressSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 78A5D4B42E71D0733C900DFF /* ProgressSnapshot.swift */; };
+		E26CE5CDE93747F4E309A331 /* TaskEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79A725B28FE5ED246DC54876 /* TaskEngine.swift */; };
+		E386A292D267D41F35700502 /* PromptKit.swift in Sources */ = {isa = PBXBuildFile; fileRef = B59C69B3E6062E3F3E4657FF /* PromptKit.swift */; };
+		F47C93C5414A96CDC81C19CA /* BiliNoteWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = F4920671FE31D7DF8B4AB34D /* BiliNoteWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		FF920C589E1DA328E27C6D26 /* HttpKit.swift in Sources */ = {isa = PBXBuildFile; fileRef = 828FD8E4E5D2E1064F779749 /* HttpKit.swift */; };
+		FFB77764B2341CBC1731A48D /* MediaKitTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7392BB91EED4F26056F8281C /* MediaKitTests.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		29405BB9C11DDC8622A0397D /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 45178EBB03372C0A278E6DAF /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 39F2CF7C90D795DBC2331224;
+			remoteInfo = BiliNote;
+		};
+		7AF99A0D7E1FE359585E0B55 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 45178EBB03372C0A278E6DAF /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 8408F57B54D802CCE15BCE4A;
+			remoteInfo = BiliNoteWidget;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		020396F0D1D6A3AA54C8FA17 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				F47C93C5414A96CDC81C19CA /* BiliNoteWidget.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		3F32F36ADA56FB5FB1CEBCD6 /* Embed Frameworks */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 10;
+			files = (
+				5C58D7BDCF517C0E2E176ED9 /* SherpaOnnxC.xcframework in Embed Frameworks */,
+			);
+			name = "Embed Frameworks";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		04263DBD815C48842F83B553 /* MediaKit.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaKit.swift; sourceTree = "<group>"; };
+		05688D210FD5FEA0C556E8F1 /* BiliNoteApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BiliNoteApp.swift; sourceTree = "<group>"; };
+		06F2153ECDD3980764B13E14 /* NoteChat.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteChat.swift; sourceTree = "<group>"; };
+		06F230CF1192495C3D6047BF /* BCutASR.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BCutASR.swift; sourceTree = "<group>"; };
+		1167CB792FB3726A891FBCCD /* NotePage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotePage.swift; sourceTree = "<group>"; };
+		155D2B9F2DFB34785F65851A /* LLMSummary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LLMSummary.swift; sourceTree = "<group>"; };
+		16B0FD5E747A6F0AA771446B /* SetupForm.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SetupForm.swift; sourceTree = "<group>"; };
+		18314A0AE0ED23573F744235 /* ProcessGuard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProcessGuard.swift; sourceTree = "<group>"; };
+		199EE6F7B1100E2371BD6524 /* BiliNote.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = BiliNote.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		1DCAE802336A1ADF6D3737D1 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		1FD5F3A47A6F7BB7371F4197 /* FavoritesPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FavoritesPage.swift; sourceTree = "<group>"; };
+		277543398E6606C79001883C /* NotePipeline.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotePipeline.swift; sourceTree = "<group>"; };
+		299DBB1C9096915AD8E1C728 /* WidgetProgressTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetProgressTests.swift; sourceTree = "<group>"; };
+		2CF61B82F528BC0DEC57F72D /* FavoriteVideosPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FavoriteVideosPage.swift; sourceTree = "<group>"; };
+		2F330F8F1275EF4CC3FAFD93 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		34DC0E26A1ABB3044C1034EF /* Postprocess.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Postprocess.swift; sourceTree = "<group>"; };
+		4F324B217F444035EAF96EBF /* AppSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppSettings.swift; sourceTree = "<group>"; };
+		5319EAF946CAB3CED0AE696D /* FormEncode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FormEncode.swift; sourceTree = "<group>"; };
+		55B282DF544AB67AAED337BD /* LLMChat.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LLMChat.swift; sourceTree = "<group>"; };
+		5B2199646727FD10272811E8 /* GenerationOptionsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GenerationOptionsView.swift; sourceTree = "<group>"; };
+		5DFB96DD92D6384F39FE5ACC /* BiliNoteTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = BiliNoteTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		65570CD9052E87DB5A6F0FAE /* LLMTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LLMTests.swift; sourceTree = "<group>"; };
+		65B0C462116C208AD0BB23AC /* NoteDocument.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteDocument.swift; sourceTree = "<group>"; };
+		6781CEF2AA1C8A2002015329 /* NoteMarkdown.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteMarkdown.swift; sourceTree = "<group>"; };
+		688585545F46E6A768B28EC9 /* BiliDownload.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BiliDownload.swift; sourceTree = "<group>"; };
+		6EBF3F8943C0399382351D78 /* SettingsPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsPage.swift; sourceTree = "<group>"; };
+		7392BB91EED4F26056F8281C /* MediaKitTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaKitTests.swift; sourceTree = "<group>"; };
+		7429EC470A41BDBFD2426E79 /* BiliApi.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BiliApi.swift; sourceTree = "<group>"; };
+		78A5D4B42E71D0733C900DFF /* ProgressSnapshot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProgressSnapshot.swift; sourceTree = "<group>"; };
+		79A725B28FE5ED246DC54876 /* TaskEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaskEngine.swift; sourceTree = "<group>"; };
+		7B199CA3FAE076EAE921BB5F /* ASRAudio.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ASRAudio.swift; sourceTree = "<group>"; };
+		828FD8E4E5D2E1064F779749 /* HttpKit.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HttpKit.swift; sourceTree = "<group>"; };
+		84313864A671A35981838D28 /* WavReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WavReader.swift; sourceTree = "<group>"; };
+		84B76A1E30788B6477189804 /* BiliModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BiliModels.swift; sourceTree = "<group>"; };
+		8641B3E9B123E488CABAB786 /* ScreenTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenTests.swift; sourceTree = "<group>"; };
+		8B2F01F393D6A12AE6CF3286 /* SherpaSmokeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SherpaSmokeTests.swift; sourceTree = "<group>"; };
+		8E0B8EEF552C7BC6C5E26FA1 /* swift-markdown-ui */ = {isa = PBXFileReference; lastKnownFileType = folder; name = "swift-markdown-ui"; path = "OfflinePackages/swift-markdown-ui"; sourceTree = SOURCE_ROOT; };
+		92B60CA2C3D1AA6393E4FF68 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		937E5FE885BAD0F4B2D53193 /* LLMClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LLMClient.swift; sourceTree = "<group>"; };
+		9C7ECC163F7130B82247F1EB /* MediaTransfers.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaTransfers.swift; sourceTree = "<group>"; };
+		9E4B492F9BEC2305513DE9D6 /* silero_vad.onnx */ = {isa = PBXFileReference; path = silero_vad.onnx; sourceTree = "<group>"; };
+		9F9F4B2CA457B408528A2D81 /* BiliLoginService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BiliLoginService.swift; sourceTree = "<group>"; };
+		A146CC5DC11CFD5E20A18A05 /* TranscriberFields.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TranscriberFields.swift; sourceTree = "<group>"; };
+		A5B4ED2BE3C70292BB1EB139 /* SettingsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsTests.swift; sourceTree = "<group>"; };
+		A9AA35F09819164D2F9FF39E /* ASRModelStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ASRModelStore.swift; sourceTree = "<group>"; };
+		AA1F5CDFE9C66ED54F7A3650 /* BiliDownloadTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BiliDownloadTests.swift; sourceTree = "<group>"; };
+		ADD56E2307ECF74F3C2AA7BA /* ASRTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ASRTests.swift; sourceTree = "<group>"; };
+		AF6F8875909EDFA5A7B3328F /* BiliLoginSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BiliLoginSheet.swift; sourceTree = "<group>"; };
+		B59C69B3E6062E3F3E4657FF /* PromptKit.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PromptKit.swift; sourceTree = "<group>"; };
+		B66B01F6D758F2DD47F9D24D /* CloudASR.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudASR.swift; sourceTree = "<group>"; };
+		B6B2596DAE623D14830EC7A1 /* CreatePage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CreatePage.swift; sourceTree = "<group>"; };
+		B7BE34A04026698E9B642532 /* TaskEngineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaskEngineTests.swift; sourceTree = "<group>"; };
+		B8A8D439D68FD4866D02ADE4 /* FavoritesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FavoritesTests.swift; sourceTree = "<group>"; };
+		C2A014533FF69BD4101F5726 /* BiliApiTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BiliApiTests.swift; sourceTree = "<group>"; };
+		C2D1C16D684AF57D572C84C9 /* Util.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Util.swift; sourceTree = "<group>"; };
+		CB463F6D0B3225A95FFD548A /* WidgetProgress.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetProgress.swift; sourceTree = "<group>"; };
+		CC2E51A520368166C4CF007F /* MediaFrames.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaFrames.swift; sourceTree = "<group>"; };
+		D31AFD9D835F14EC29018EC3 /* WBISigner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WBISigner.swift; sourceTree = "<group>"; };
+		D5BAF66C28DFA6EB5DF14C27 /* SwiftMath */ = {isa = PBXFileReference; lastKnownFileType = folder; name = SwiftMath; path = OfflinePackages/SwiftMath; sourceTree = SOURCE_ROOT; };
+		E958D33DC4E53CCD1B65C119 /* BiliNoteWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BiliNoteWidget.swift; sourceTree = "<group>"; };
+		EA81EBFF996226BB4307CE4F /* SenseVoiceASR.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SenseVoiceASR.swift; sourceTree = "<group>"; };
+		EBF692C90644EAB3CB5C4A95 /* Keychain.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Keychain.swift; sourceTree = "<group>"; };
+		EC8D3433E6EB602D4A8C8B43 /* NoteGallery.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteGallery.swift; sourceTree = "<group>"; };
+		EDAF7C2910CDE3974982A64F /* LLMASR.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LLMASR.swift; sourceTree = "<group>"; };
+		EE7F83C43275AC399A2E7A87 /* TestResources */ = {isa = PBXFileReference; lastKnownFileType = folder; path = TestResources; sourceTree = SOURCE_ROOT; };
+		F07BEEEBC230B92051912275 /* HistoryPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HistoryPage.swift; sourceTree = "<group>"; };
+		F4920671FE31D7DF8B4AB34D /* BiliNoteWidget.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = BiliNoteWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		F7D785D7702079A91A6802BD /* SherpaOnnxC.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; name = SherpaOnnxC.xcframework; path = Vendor/SherpaOnnxC.xcframework; sourceTree = "<group>"; };
+		FB70C9B6E6F2DB6ABC0B7D5C /* CookieStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CookieStore.swift; sourceTree = "<group>"; };
+		FF122E13E04DE2A809C28493 /* LLMVision.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LLMVision.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		23C678C0F388F17425B124F9 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				346965053E88DC6F0B8009C5 /* SherpaOnnxC.xcframework in Frameworks */,
+				5E210DD2DBAB1A30E8FD1ED4 /* MarkdownUI in Frameworks */,
+				15360AA26C3E05BA9A2BA047 /* SwiftMath in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A7A59CF2E0BF47F9B57F4BA7 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				1FD430F4EEF69FDCE7591485 /* SherpaOnnxC.xcframework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		0038A3BAC3C70E2033FE173A /* Tests */ = {
+			isa = PBXGroup;
+			children = (
+				ADD56E2307ECF74F3C2AA7BA /* ASRTests.swift */,
+				C2A014533FF69BD4101F5726 /* BiliApiTests.swift */,
+				AA1F5CDFE9C66ED54F7A3650 /* BiliDownloadTests.swift */,
+				B8A8D439D68FD4866D02ADE4 /* FavoritesTests.swift */,
+				65570CD9052E87DB5A6F0FAE /* LLMTests.swift */,
+				7392BB91EED4F26056F8281C /* MediaKitTests.swift */,
+				8641B3E9B123E488CABAB786 /* ScreenTests.swift */,
+				A5B4ED2BE3C70292BB1EB139 /* SettingsTests.swift */,
+				8B2F01F393D6A12AE6CF3286 /* SherpaSmokeTests.swift */,
+				B7BE34A04026698E9B642532 /* TaskEngineTests.swift */,
+				84313864A671A35981838D28 /* WavReader.swift */,
+				299DBB1C9096915AD8E1C728 /* WidgetProgressTests.swift */,
+			);
+			path = Tests;
+			sourceTree = "<group>";
+		};
+		0E4A82EDD4F4DB96D3467CEA /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				199EE6F7B1100E2371BD6524 /* BiliNote.app */,
+				5DFB96DD92D6384F39FE5ACC /* BiliNoteTests.xctest */,
+				F4920671FE31D7DF8B4AB34D /* BiliNoteWidget.appex */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		11D898A73F32743E1D4BB1BE /* Packages */ = {
+			isa = PBXGroup;
+			children = (
+				8E0B8EEF552C7BC6C5E26FA1 /* swift-markdown-ui */,
+				D5BAF66C28DFA6EB5DF14C27 /* SwiftMath */,
+			);
+			name = Packages;
+			sourceTree = "<group>";
+		};
+		1DB2D163DAB5A6B47E4F408D /* Core */ = {
+			isa = PBXGroup;
+			children = (
+				FB70C9B6E6F2DB6ABC0B7D5C /* CookieStore.swift */,
+				5319EAF946CAB3CED0AE696D /* FormEncode.swift */,
+				828FD8E4E5D2E1064F779749 /* HttpKit.swift */,
+				EBF692C90644EAB3CB5C4A95 /* Keychain.swift */,
+				9C7ECC163F7130B82247F1EB /* MediaTransfers.swift */,
+				C2D1C16D684AF57D572C84C9 /* Util.swift */,
+			);
+			path = Core;
+			sourceTree = "<group>";
+		};
+		242A7A49420154B741986F2D /* Favorites */ = {
+			isa = PBXGroup;
+			children = (
+				AF6F8875909EDFA5A7B3328F /* BiliLoginSheet.swift */,
+				1FD5F3A47A6F7BB7371F4197 /* FavoritesPage.swift */,
+				2CF61B82F528BC0DEC57F72D /* FavoriteVideosPage.swift */,
+			);
+			path = Favorites;
+			sourceTree = "<group>";
+		};
+		2824B99429C7A113F30E3ECC /* Bili */ = {
+			isa = PBXGroup;
+			children = (
+				7429EC470A41BDBFD2426E79 /* BiliApi.swift */,
+				688585545F46E6A768B28EC9 /* BiliDownload.swift */,
+				9F9F4B2CA457B408528A2D81 /* BiliLoginService.swift */,
+				84B76A1E30788B6477189804 /* BiliModels.swift */,
+				D31AFD9D835F14EC29018EC3 /* WBISigner.swift */,
+			);
+			path = Bili;
+			sourceTree = "<group>";
+		};
+		3614547CB82E290FEEDFCF1E = {
+			isa = PBXGroup;
+			children = (
+				EE7F83C43275AC399A2E7A87 /* TestResources */,
+				B04F5FD6E3D51DCF7BD46DFC /* App */,
+				11D898A73F32743E1D4BB1BE /* Packages */,
+				EF99216C5D54E01B303FC194 /* Shared */,
+				48376C52D5B2623ECB18BA72 /* TestResources */,
+				0038A3BAC3C70E2033FE173A /* Tests */,
+				9204D4A4EEDB02189AC0E325 /* Widget */,
+				8C088F0E8A905F98EA743517 /* Frameworks */,
+				0E4A82EDD4F4DB96D3467CEA /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		38C0F5BD334B645AAF9CBC63 /* ASR */ = {
+			isa = PBXGroup;
+			children = (
+				7B199CA3FAE076EAE921BB5F /* ASRAudio.swift */,
+				A9AA35F09819164D2F9FF39E /* ASRModelStore.swift */,
+				06F230CF1192495C3D6047BF /* BCutASR.swift */,
+				B66B01F6D758F2DD47F9D24D /* CloudASR.swift */,
+				EDAF7C2910CDE3974982A64F /* LLMASR.swift */,
+				EA81EBFF996226BB4307CE4F /* SenseVoiceASR.swift */,
+			);
+			path = ASR;
+			sourceTree = "<group>";
+		};
+		397C1FF3605FE92BCC3D59D5 /* LLM */ = {
+			isa = PBXGroup;
+			children = (
+				55B282DF544AB67AAED337BD /* LLMChat.swift */,
+				937E5FE885BAD0F4B2D53193 /* LLMClient.swift */,
+				155D2B9F2DFB34785F65851A /* LLMSummary.swift */,
+				FF122E13E04DE2A809C28493 /* LLMVision.swift */,
+				34DC0E26A1ABB3044C1034EF /* Postprocess.swift */,
+				B59C69B3E6062E3F3E4657FF /* PromptKit.swift */,
+			);
+			path = LLM;
+			sourceTree = "<group>";
+		};
+		4687C61F1118B9A4ECAB2265 /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				B6B2596DAE623D14830EC7A1 /* CreatePage.swift */,
+				F07BEEEBC230B92051912275 /* HistoryPage.swift */,
+				242A7A49420154B741986F2D /* Favorites */,
+				71AD9E489D0D8755F341369A /* Note */,
+				AC16D95F754D654A35E8FA28 /* Settings */,
+			);
+			path = Views;
+			sourceTree = "<group>";
+		};
+		48376C52D5B2623ECB18BA72 /* TestResources */ = {
+			isa = PBXGroup;
+			children = (
+				9E4B492F9BEC2305513DE9D6 /* silero_vad.onnx */,
+			);
+			path = TestResources;
+			sourceTree = "<group>";
+		};
+		6CC6BE52B64D977F1A27C30E /* Engine */ = {
+			isa = PBXGroup;
+			children = (
+				38C0F5BD334B645AAF9CBC63 /* ASR */,
+				2824B99429C7A113F30E3ECC /* Bili */,
+				1DB2D163DAB5A6B47E4F408D /* Core */,
+				397C1FF3605FE92BCC3D59D5 /* LLM */,
+				84DCDFD056F481926E5D10FE /* Media */,
+				F0ECBDBBF87E6278EDAC1A09 /* Pipeline */,
+			);
+			path = Engine;
+			sourceTree = "<group>";
+		};
+		71AD9E489D0D8755F341369A /* Note */ = {
+			isa = PBXGroup;
+			children = (
+				06F2153ECDD3980764B13E14 /* NoteChat.swift */,
+				65B0C462116C208AD0BB23AC /* NoteDocument.swift */,
+				EC8D3433E6EB602D4A8C8B43 /* NoteGallery.swift */,
+				6781CEF2AA1C8A2002015329 /* NoteMarkdown.swift */,
+				1167CB792FB3726A891FBCCD /* NotePage.swift */,
+			);
+			path = Note;
+			sourceTree = "<group>";
+		};
+		84DCDFD056F481926E5D10FE /* Media */ = {
+			isa = PBXGroup;
+			children = (
+				CC2E51A520368166C4CF007F /* MediaFrames.swift */,
+				04263DBD815C48842F83B553 /* MediaKit.swift */,
+			);
+			path = Media;
+			sourceTree = "<group>";
+		};
+		8C088F0E8A905F98EA743517 /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				F7D785D7702079A91A6802BD /* SherpaOnnxC.xcframework */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		9204D4A4EEDB02189AC0E325 /* Widget */ = {
+			isa = PBXGroup;
+			children = (
+				E958D33DC4E53CCD1B65C119 /* BiliNoteWidget.swift */,
+				1DCAE802336A1ADF6D3737D1 /* Info.plist */,
+			);
+			path = Widget;
+			sourceTree = "<group>";
+		};
+		AC16D95F754D654A35E8FA28 /* Settings */ = {
+			isa = PBXGroup;
+			children = (
+				4F324B217F444035EAF96EBF /* AppSettings.swift */,
+				5B2199646727FD10272811E8 /* GenerationOptionsView.swift */,
+				6EBF3F8943C0399382351D78 /* SettingsPage.swift */,
+				16B0FD5E747A6F0AA771446B /* SetupForm.swift */,
+				A146CC5DC11CFD5E20A18A05 /* TranscriberFields.swift */,
+			);
+			path = Settings;
+			sourceTree = "<group>";
+		};
+		B04F5FD6E3D51DCF7BD46DFC /* App */ = {
+			isa = PBXGroup;
+			children = (
+				2F330F8F1275EF4CC3FAFD93 /* Assets.xcassets */,
+				05688D210FD5FEA0C556E8F1 /* BiliNoteApp.swift */,
+				92B60CA2C3D1AA6393E4FF68 /* Info.plist */,
+				6CC6BE52B64D977F1A27C30E /* Engine */,
+				4687C61F1118B9A4ECAB2265 /* Views */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		EF99216C5D54E01B303FC194 /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				78A5D4B42E71D0733C900DFF /* ProgressSnapshot.swift */,
+			);
+			path = Shared;
+			sourceTree = "<group>";
+		};
+		F0ECBDBBF87E6278EDAC1A09 /* Pipeline */ = {
+			isa = PBXGroup;
+			children = (
+				277543398E6606C79001883C /* NotePipeline.swift */,
+				18314A0AE0ED23573F744235 /* ProcessGuard.swift */,
+				79A725B28FE5ED246DC54876 /* TaskEngine.swift */,
+				CB463F6D0B3225A95FFD548A /* WidgetProgress.swift */,
+			);
+			path = Pipeline;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		39F2CF7C90D795DBC2331224 /* BiliNote */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 577AE4EA6935E4BF73A6BC33 /* Build configuration list for PBXNativeTarget "BiliNote" */;
+			buildPhases = (
+				FEDA575A92C8D83D070361F8 /* Sources */,
+				153AE1E47034F43EF37391BA /* Resources */,
+				23C678C0F388F17425B124F9 /* Frameworks */,
+				020396F0D1D6A3AA54C8FA17 /* Embed Foundation Extensions */,
+				3F32F36ADA56FB5FB1CEBCD6 /* Embed Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				77C53EEE517A7AB2A8A08CFC /* PBXTargetDependency */,
+			);
+			name = BiliNote;
+			packageProductDependencies = (
+				2014DA60E9250C4391EB0A1F /* MarkdownUI */,
+				D8EB9825AC024EE1BD89ECF1 /* SwiftMath */,
+			);
+			productName = BiliNote;
+			productReference = 199EE6F7B1100E2371BD6524 /* BiliNote.app */;
+			productType = "com.apple.product-type.application";
+		};
+		8408F57B54D802CCE15BCE4A /* BiliNoteWidget */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 8C4A97C40FED26B06E7B7733 /* Build configuration list for PBXNativeTarget "BiliNoteWidget" */;
+			buildPhases = (
+				353891529CFF896C7994A937 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = BiliNoteWidget;
+			packageProductDependencies = (
+			);
+			productName = BiliNoteWidget;
+			productReference = F4920671FE31D7DF8B4AB34D /* BiliNoteWidget.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		CE339AA345AD313E2FFC5970 /* BiliNoteTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 047227CE0EC3B687E126EBD0 /* Build configuration list for PBXNativeTarget "BiliNoteTests" */;
+			buildPhases = (
+				55E5E676E82188E5C84B2652 /* Sources */,
+				BDF3A9A1A10C0EED733836EE /* Resources */,
+				A7A59CF2E0BF47F9B57F4BA7 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				7C1C342CBA086DCF2248E3B5 /* PBXTargetDependency */,
+			);
+			name = BiliNoteTests;
+			packageProductDependencies = (
+			);
+			productName = BiliNoteTests;
+			productReference = 5DFB96DD92D6384F39FE5ACC /* BiliNoteTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		45178EBB03372C0A278E6DAF /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					39F2CF7C90D795DBC2331224 = {
+						ProvisioningStyle = Automatic;
+					};
+					8408F57B54D802CCE15BCE4A = {
+						ProvisioningStyle = Automatic;
+					};
+					CE339AA345AD313E2FFC5970 = {
+						ProvisioningStyle = Automatic;
+					};
+				};
+			};
+			buildConfigurationList = 59EE86B84DD9CEA27C9E8E14 /* Build configuration list for PBXProject "BiliNote-Offline" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = 3614547CB82E290FEEDFCF1E;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				2799C4B809A5CFB398E034A0 /* XCLocalSwiftPackageReference "OfflinePackages/swift-markdown-ui" */,
+				DBF8836D6CFC7106F969E66B /* XCLocalSwiftPackageReference "OfflinePackages/SwiftMath" */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 0E4A82EDD4F4DB96D3467CEA /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				39F2CF7C90D795DBC2331224 /* BiliNote */,
+				8408F57B54D802CCE15BCE4A /* BiliNoteWidget */,
+				CE339AA345AD313E2FFC5970 /* BiliNoteTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		153AE1E47034F43EF37391BA /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B2A315371B26B0878F57EEC2 /* Assets.xcassets in Resources */,
+				3C8B2FDBEE8DC38A7D155D94 /* silero_vad.onnx in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		BDF3A9A1A10C0EED733836EE /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B9FD86968FCB6A516436AA6D /* TestResources in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		353891529CFF896C7994A937 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				D1B7E35A165B6A562F9BF1E6 /* BiliNoteWidget.swift in Sources */,
+				A74F2D820911EB443727C243 /* ProgressSnapshot.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		55E5E676E82188E5C84B2652 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A3183722FFA32153C751D88F /* ASRTests.swift in Sources */,
+				D43433D7AC01E3D608B2671B /* BiliApiTests.swift in Sources */,
+				CE5B9F1CD13668E335FADA9D /* BiliDownloadTests.swift in Sources */,
+				DA6F616B4BC34CA2BCC18C69 /* FavoritesTests.swift in Sources */,
+				C278485331C090D4264AC211 /* LLMTests.swift in Sources */,
+				FFB77764B2341CBC1731A48D /* MediaKitTests.swift in Sources */,
+				63A9537D68F284045D5B6BD8 /* ScreenTests.swift in Sources */,
+				0BE5FCE23AF2CD43EF1A1C55 /* SettingsTests.swift in Sources */,
+				84075AE9CF25AC2EFA174ED5 /* SherpaSmokeTests.swift in Sources */,
+				8304AF71E8DE20C48EB6BBB2 /* TaskEngineTests.swift in Sources */,
+				7E49DF9DD029BA2A882DEC99 /* WavReader.swift in Sources */,
+				D6DAD05C9B41014FD0B973B9 /* WidgetProgressTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		FEDA575A92C8D83D070361F8 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B54C93F0F12E237A7985190A /* ASRAudio.swift in Sources */,
+				76EF67B449B45848591AB5A3 /* ASRModelStore.swift in Sources */,
+				4E7C8D262EEF9F9A0215C366 /* AppSettings.swift in Sources */,
+				12D5B737E3E02F8F7150A2B6 /* BCutASR.swift in Sources */,
+				70A309FAA85D24910F68FE2B /* BiliApi.swift in Sources */,
+				31FBDE555E0D4E189B02B952 /* BiliDownload.swift in Sources */,
+				1757ECD35C1BAAD57272E4C0 /* BiliLoginService.swift in Sources */,
+				A426E7190AACA995CA4B548E /* BiliLoginSheet.swift in Sources */,
+				6C435B06A49FA69608526FE2 /* BiliModels.swift in Sources */,
+				37D498FDE1577DA40CD5429F /* BiliNoteApp.swift in Sources */,
+				7F2D0722C437E480EE898898 /* CloudASR.swift in Sources */,
+				459EEB68862E042289113846 /* CookieStore.swift in Sources */,
+				9EB4D45C884F12FB3259386A /* CreatePage.swift in Sources */,
+				18F42F01FF7601161EFB853D /* FavoriteVideosPage.swift in Sources */,
+				D8D9EDC20299283E4FC101EF /* FavoritesPage.swift in Sources */,
+				2AB014C48965DC740DE0A592 /* FormEncode.swift in Sources */,
+				93A0D02A0C93E510D16746B8 /* GenerationOptionsView.swift in Sources */,
+				CBBC0E7523D38361EB11BC23 /* HistoryPage.swift in Sources */,
+				FF920C589E1DA328E27C6D26 /* HttpKit.swift in Sources */,
+				65717265773F9508F2B23F44 /* Keychain.swift in Sources */,
+				24ACEC120DE0D9CC6C5D2445 /* LLMASR.swift in Sources */,
+				A364A0EDD5E2C96662C7BF9C /* LLMChat.swift in Sources */,
+				748DF0059913BB2D384D3708 /* LLMClient.swift in Sources */,
+				1B11F8B01EF8D26A40A6E8F9 /* LLMSummary.swift in Sources */,
+				07DFA78DED206A4C9D55E670 /* LLMVision.swift in Sources */,
+				95DE1261ED3E1BE13BEB420B /* MediaFrames.swift in Sources */,
+				AC7762A691433529232E212A /* MediaKit.swift in Sources */,
+				CE89A9531B49A328E9C9A198 /* MediaTransfers.swift in Sources */,
+				9EC7DC24ABFF24D8FD0827A8 /* NoteChat.swift in Sources */,
+				996D4E1835B93E63079FDB50 /* NoteDocument.swift in Sources */,
+				7E0C0B98ACAEF538CA5C1DF6 /* NoteGallery.swift in Sources */,
+				2EF38DC6074501589F5B263B /* NoteMarkdown.swift in Sources */,
+				1ED605D5FF30A73AB4BEE0E3 /* NotePage.swift in Sources */,
+				23A59D84C36CEA77298AE3FC /* NotePipeline.swift in Sources */,
+				1B9CC9CEA75B2DEB53DE4804 /* Postprocess.swift in Sources */,
+				5815552EF475DC883A645F36 /* ProcessGuard.swift in Sources */,
+				DB9CD8CE6D652978AC06CA1B /* ProgressSnapshot.swift in Sources */,
+				E386A292D267D41F35700502 /* PromptKit.swift in Sources */,
+				10F1017E930D0F8803F70CF2 /* SenseVoiceASR.swift in Sources */,
+				BB652FF5E641933F0A67FBF9 /* SettingsPage.swift in Sources */,
+				12557B57708E40D40D8DC938 /* SetupForm.swift in Sources */,
+				E26CE5CDE93747F4E309A331 /* TaskEngine.swift in Sources */,
+				9EF6F145C42968E1BF14C5BF /* TranscriberFields.swift in Sources */,
+				A933F2F793F963578246A4B1 /* Util.swift in Sources */,
+				A76C73C8A6CD26E831B61378 /* WBISigner.swift in Sources */,
+				0001A29B6E4A090181520178 /* WidgetProgress.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		77C53EEE517A7AB2A8A08CFC /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 8408F57B54D802CCE15BCE4A /* BiliNoteWidget */;
+			targetProxy = 7AF99A0D7E1FE359585E0B55 /* PBXContainerItemProxy */;
+		};
+		7C1C342CBA086DCF2248E3B5 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 39F2CF7C90D795DBC2331224 /* BiliNote */;
+			targetProxy = 29405BB9C11DDC8622A0397D /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		0D52F939AECAAA1E22925090 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Shared/BiliNote.entitlements;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Widget/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.hariteki.bilinote.widget;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		3D3B7565484139026C80D838 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Shared/BiliNote.entitlements;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				FRAMEWORK_SEARCH_PATHS = (
+					"$(inherited)",
+					"\"Vendor\"",
+				);
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = App/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.hariteki.bilinote;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		3DB42FF19799E32EBA5281AC /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				FRAMEWORK_SEARCH_PATHS = (
+					"$(inherited)",
+					"\"Vendor\"",
+				);
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.hariteki.BiliNoteTests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/BiliNote.app/BiliNote";
+			};
+			name = Release;
+		};
+		68674C378D339AD7BC703243 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Shared/BiliNote.entitlements;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Widget/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.hariteki.bilinote.widget;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		8208B0D6B20579062F1FE894 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				BILINOTE_APP_GROUP = group.com.hariteki.bilinote;
+				BILINOTE_SHARED_KEYCHAIN = com.hariteki.bilinote.shared;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				MARKETING_VERSION = 1.0.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				OTHER_LDFLAGS = (
+					"-lc++",
+				);
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+		8582454C71E9B183AF1CF54D /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				BILINOTE_APP_GROUP = group.com.hariteki.bilinote;
+				BILINOTE_SHARED_KEYCHAIN = com.hariteki.bilinote.shared;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				MARKETING_VERSION = 1.0.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				OTHER_LDFLAGS = (
+					"-lc++",
+				);
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Release;
+		};
+		B7518E15C1816230247F0781 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				FRAMEWORK_SEARCH_PATHS = (
+					"$(inherited)",
+					"\"Vendor\"",
+				);
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.hariteki.BiliNoteTests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/BiliNote.app/BiliNote";
+			};
+			name = Debug;
+		};
+		E799715D66FBEB8813BC1E28 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Shared/BiliNote.entitlements;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				FRAMEWORK_SEARCH_PATHS = (
+					"$(inherited)",
+					"\"Vendor\"",
+				);
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = App/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.hariteki.bilinote;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		047227CE0EC3B687E126EBD0 /* Build configuration list for PBXNativeTarget "BiliNoteTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B7518E15C1816230247F0781 /* Debug */,
+				3DB42FF19799E32EBA5281AC /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		577AE4EA6935E4BF73A6BC33 /* Build configuration list for PBXNativeTarget "BiliNote" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				3D3B7565484139026C80D838 /* Debug */,
+				E799715D66FBEB8813BC1E28 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		59EE86B84DD9CEA27C9E8E14 /* Build configuration list for PBXProject "BiliNote-Offline" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				8208B0D6B20579062F1FE894 /* Debug */,
+				8582454C71E9B183AF1CF54D /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		8C4A97C40FED26B06E7B7733 /* Build configuration list for PBXNativeTarget "BiliNoteWidget" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				0D52F939AECAAA1E22925090 /* Debug */,
+				68674C378D339AD7BC703243 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		2799C4B809A5CFB398E034A0 /* XCLocalSwiftPackageReference "OfflinePackages/swift-markdown-ui" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = "OfflinePackages/swift-markdown-ui";
+		};
+		DBF8836D6CFC7106F969E66B /* XCLocalSwiftPackageReference "OfflinePackages/SwiftMath" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = OfflinePackages/SwiftMath;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		2014DA60E9250C4391EB0A1F /* MarkdownUI */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = MarkdownUI;
+		};
+		D8EB9825AC024EE1BD89ECF1 /* SwiftMath */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = SwiftMath;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = 45178EBB03372C0A278E6DAF /* Project object */;
+}
