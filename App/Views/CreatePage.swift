@@ -33,7 +33,7 @@ struct CreatePage: View {
         NavigationStack {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 20) {
-                    AuraPageHeader(kicker: "BILINOTE", title: "生成")
+                    AuraPageHeader(kicker: "哔哩笔记", title: "生成")
                     if let job = library.completedJob {
                         AuraCompletionBanner(job: job, onOpen: { openNote(job) },
                                              onClose: { library.clearCompleted() })
@@ -105,8 +105,10 @@ struct CreatePage: View {
                 Image(systemName: "link")
                     .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(Aura.accentText)
+                    // 与 15pt 首行同高并居中，修复图标与占位文字错位（TextField 至少两行高时文字贴顶、图标居中导致不齐）
+                    .frame(width: 18, height: 20)
                 TextField("", text: $input, prompt: Text("B 站链接或 BV 号").foregroundStyle(Aura.ink3), axis: .vertical)
-                    .lineLimit(2...4)
+                    .lineLimit(1...4)
                     .focused($typing)
                     .autocorrectionDisabled()
                     .textInputAutocapitalization(.never)

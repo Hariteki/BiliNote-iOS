@@ -144,7 +144,7 @@ final class SimulatorSmokeTests: XCTestCase {
             ("音频转写", "音频转写", "12-settings-transcribe"),
             ("后台与通知", "后台与通知", "13-settings-background"),
             ("存储空间", "存储空间", "14-settings-storage"),
-            ("关于 BiliNote", "关于 BiliNote", "15-settings-about"),
+            ("关于 哔哩笔记", "关于 哔哩笔记", "15-settings-about"),
         ]
         for item in rows {
             let button = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", item.row)).firstMatch

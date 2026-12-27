@@ -60,7 +60,7 @@ struct SettingsPage: View {
                     NavigationLink {
                         AboutPage()
                     } label: {
-                        Label("关于 BiliNote", systemImage: "info.circle")
+                        Label("关于 哔哩笔记", systemImage: "info.circle")
                     }
                 }
             }
@@ -168,7 +168,7 @@ private struct AboutPage: View {
         Form {
             Section {
                 LabeledContent("版本", value: version)
-                Text("BiliNote 是一款非官方哔哩哔哩视频笔记工具。你可以用自己的模型服务整理笔记、查阅原文并继续提问。")
+                Text("哔哩笔记是一款非官方哔哩哔哩视频笔记工具。你可以用自己的模型服务整理笔记、查阅原文并继续提问。")
             }
             Section("数据与隐私") {
                 Text("账户凭据和 API Key 存在本机钥匙串。选择云端转写时，音频由所选转写服务处理。")
@@ -181,6 +181,6 @@ private struct AboutPage: View {
             }
         }
         .auraForm()
-        .navigationTitle("关于 BiliNote")
+        .navigationTitle("关于 哔哩笔记")
     }
 }

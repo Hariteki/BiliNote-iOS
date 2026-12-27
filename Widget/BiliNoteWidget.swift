@@ -58,7 +58,7 @@ private struct ProgressWidget: Widget {
                 .containerBackground(.fill.tertiary, for: .widget)
         }
         .configurationDisplayName("最近进度")
-        .description("查看 BiliNote 上次记录的任务阶段和进度。")
+        .description("查看哔哩笔记上次记录的任务阶段和进度。")
         .supportedFamilies([.systemSmall, .systemMedium])
     }
 }
@@ -73,7 +73,7 @@ private struct ProgressWidgetView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             if !compact {
-                Label(family == .systemMedium ? "BiliNote · 最近进度" : "最近进度", systemImage: "note.text")
+                Label(family == .systemMedium ? "哔哩笔记 · 最近进度" : "最近进度", systemImage: "note.text")
                     .font(.subheadline.weight(.medium))
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
@@ -114,7 +114,7 @@ private struct ProgressWidgetView: View {
             } else {
                 Text("暂无任务记录").font(.headline)
                 if !compact {
-                    Text("在 BiliNote 中开始生成笔记。")
+                    Text("在哔哩笔记中开始生成笔记。")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -143,13 +143,12 @@ private struct ActivityProgress: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline) {
-                Label("BiliNote", systemImage: "note.text").font(.headline)
+                Label("哔哩笔记", systemImage: "note.text").font(.headline)
                 Spacer()
                 Text(state.progress, format: .percent.precision(.fractionLength(0)))
                     .font(.headline.monospacedDigit())
             }
-            Text(state.stage).font(.subheadline).lineLimit(2)
-            ProgressView(value: state.progress).accessibilityLabel("笔记生成进度")
+            ProgressView(value: state.progress).accessibilityLabel("总进度")
         }
         .padding()
     }
@@ -162,7 +161,7 @@ struct ActivityWidget: Widget {
         } dynamicIsland: { context in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    Label("BiliNote", systemImage: "note.text")
+                    Label("哔哩笔记", systemImage: "note.text")
                         .font(.headline)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
@@ -170,22 +169,21 @@ struct ActivityWidget: Widget {
                         .font(.headline.monospacedDigit())
                 }
                 DynamicIslandExpandedRegion(.bottom) {
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text(context.state.stage).font(.subheadline).lineLimit(2)
-                        ProgressView(value: context.state.progress).accessibilityLabel("笔记生成进度")
-                    }
-                    .padding(.horizontal, 4)
+                    // 只显示总进度：不再叠加单个任务的阶段文字，避免展开时占用过大面积
+                    ProgressView(value: context.state.progress)
+                        .accessibilityLabel("总进度")
+                        .padding(.horizontal, 4)
                 }
             } compactLeading: {
-                Image(systemName: "note.text").accessibilityLabel("BiliNote")
+                Image(systemName: "note.text").accessibilityLabel("哔哩笔记")
             } compactTrailing: {
                 Text(context.state.progress, format: .percent.precision(.fractionLength(0)))
                     .font(.caption2.monospacedDigit())
-                    .accessibilityLabel(context.state.stage)
+                    .accessibilityLabel("总进度")
                     .accessibilityValue(Text(context.state.progress, format: .percent))
             } minimal: {
                 Gauge(value: context.state.progress) {
-                    Text(context.state.stage)
+                    Text("总进度")
                 }
                 .gaugeStyle(.accessoryCircularCapacity)
             }

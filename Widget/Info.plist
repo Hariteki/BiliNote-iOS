@@ -5,7 +5,7 @@
 	<key>BiliNoteAppGroup</key>
 	<string>$(BILINOTE_APP_GROUP)</string>
 	<key>CFBundleDisplayName</key>
-	<string>BiliNoteWidget</string>
+	<string>哔哩笔记</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>

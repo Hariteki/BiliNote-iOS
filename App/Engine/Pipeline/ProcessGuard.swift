@@ -7,9 +7,9 @@ final class ProcessGuard: NSObject, UIApplicationDelegate {
     private static let continuedID = "com.hariteki.bilinote.continuedProcessingTask.batch"
     private static let nightID = "com.hariteki.bilinote.nightRunner"
     private static var active: BGTask?
-    private static var progressJob: UUID?
-    private static var initialUnits: Int64 = 0
-    private static var jobUnits: Int64 = 0
+    /// 本批需要处理的任务（入口提交 + 运行中追加），用于计算灵动岛的总进度。
+    private static var batch: Set<UUID> = []
+    private static var lastSubtitle = ""
     private static var submitted = false
     private static var draining = false
     private static var available = false
@@ -41,7 +41,7 @@ final class ProcessGuard: NSObject, UIApplicationDelegate {
         if task.identifier == continuedID { submitted = false }
         guard !draining else { task.setTaskCompleted(success: false); return }
         active = task
-        progressJob = nil
+        lastSubtitle = ""
         if let continued = task as? BGContinuedProcessingTask {
             continued.progress.totalUnitCount = 1000
         }
@@ -55,13 +55,16 @@ final class ProcessGuard: NSObject, UIApplicationDelegate {
     }
 
     /// 由前台「开始」提交一次，队列内的任务复用这次系统执行机会。
-    static func submit(title: String, immediate: Bool) async throws {
+    /// 系统实时活动（灵动岛 / 锁屏）只展示整批任务的「总进度」，不展示单个任务的标题或阶段。
+    static func submit(ids: Set<UUID>, immediate: Bool) async throws {
+        if draining || submitted { batch.formUnion(ids) } else { batch = ids }
         guard !draining, !submitted else { return }
         #if targetEnvironment(simulator)
         startDrain()
         #else
         guard available else { throw BiliError.badInput("无法注册后台任务，请检查系统设置") }
-        let request = BGContinuedProcessingTaskRequest(identifier: continuedID, title: title, subtitle: "正在准备笔记")
+        lastSubtitle = "总进度 0%"
+        let request = BGContinuedProcessingTaskRequest(identifier: continuedID, title: "哔哩笔记", subtitle: lastSubtitle)
         request.strategy = immediate ? .fail : .queue
         submitted = true
         do {
@@ -109,6 +112,7 @@ final class ProcessGuard: NSObject, UIApplicationDelegate {
             }
             if success, let continued = active as? BGContinuedProcessingTask {
                 continued.progress.completedUnitCount = 1000
+                continued.updateTitle("哔哩笔记", subtitle: "总进度 100%")
             }
             active?.setTaskCompleted(success: success)
             active = nil
@@ -119,16 +123,26 @@ final class ProcessGuard: NSObject, UIApplicationDelegate {
 
     private static func report(_ job: NoteJob) async {
         if let continued = active as? BGContinuedProcessingTask {
-            let progress = continued.progress
-            if progressJob != job.id {
-                let waiting = await TaskEngine.shared.snapshot().filter { $0.stage == .queued }.count
-                progressJob = job.id
-                initialUnits = progress.completedUnitCount
-                jobUnits = max(1, (1000 - initialUnits) / Int64(waiting + 1))
+            let snapshot = await TaskEngine.shared.snapshot()
+            // 总进度：本批所有任务的平均完成度（成功/失败按已完成计，运行/排队按 fraction 计；运行中追加的任务并入本批，已删除的剔除）
+            batch.formUnion(snapshot.filter { $0.stage.active || $0.stage == .queued }.map(\.id))
+            batch.formIntersection(Set(snapshot.map(\.id)))
+            let total = max(batch.count, 1)
+            var done = 0.0
+            for item in snapshot where batch.contains(item.id) {
+                switch item.stage {
+                case .success, .failed: done += 1
+                default: done += item.fraction.isFinite ? min(max(item.fraction, 0), 1) : 0
+                }
             }
-            let value = initialUnits + Int64(Double(jobUnits) * job.fraction)
-            progress.completedUnitCount = max(progress.completedUnitCount, min(value, 999))
-            continued.updateTitle(job.title, subtitle: job.message.isEmpty ? job.stage.label : job.message)
+            let fraction = min(1, done / Double(total))
+            let progress = continued.progress
+            progress.completedUnitCount = max(progress.completedUnitCount, min(Int64(fraction * 1000), 999))
+            let subtitle = "总进度 \(Int((fraction * 100).rounded(.down)))%"
+            if subtitle != lastSubtitle {
+                lastSubtitle = subtitle
+                continued.updateTitle("哔哩笔记", subtitle: subtitle)
+            }
         }
         guard job.stage == .success || job.stage == .failed, UIApplication.shared.applicationState != .active else { return }
         let center = UNUserNotificationCenter.current()

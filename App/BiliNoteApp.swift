@@ -148,7 +148,7 @@ final class NoteLibrary {
 
     func start(_ items: [NoteJob], defaults: NoteOptions) {
         let ready = items.filter(\.canStart)
-        guard let first = ready.first else { return }
+        guard !ready.isEmpty else { return }
         Task {
             do {
                 for job in ready {
@@ -167,7 +167,7 @@ final class NoteLibrary {
                 let ids = Set(ready.map(\.id))
                 await engine.schedule(ids)
                 do {
-                    try await ProcessGuard.submit(title: first.title, immediate: ids.count == 1)
+                    try await ProcessGuard.submit(ids: ids, immediate: ids.count == 1)
                 } catch {
                     for id in ids { await engine.pause(id) }
                     throw error
