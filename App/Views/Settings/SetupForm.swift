@@ -69,7 +69,7 @@ struct SetupForm: View {
             }
             if let problem {
                 Section {
-                    Label(problem, systemImage: "exclamationmark.triangle").foregroundStyle(.red)
+                    Label(problem, systemImage: "exclamationmark.triangle").foregroundStyle(Aura.dangerText)
                 }
             } else if let notice {
                 Section { Label(notice, systemImage: "info.circle") }

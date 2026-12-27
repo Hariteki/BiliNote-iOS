@@ -40,27 +40,28 @@ enum Aura {
     static var ink2: Color { dyn("#3F4B62", "#A9B1C4") }
     static var ink3: Color { dyn("#5C6880", "#838DA6") }
 
-    // 强调
-    static var accentText: Color { dyn("#345CD8", "#9DB0FF") }
-    static var accentTint: Color { dyn("#345CD8", "#9DB0FF").opacity(0.13) }
+    // 强调（2026-12-28 清淡化：参考 Radix Colors indigo/violet 结构，饱和度由 ~70% 降到 ~48–52%）
+    // 渐变三端对白字：4.62 / 5.45 / 4.95；accentText 对 surface 5.94 / canvas 5.69 / sunken 5.14 / 13% tint 4.93
+    static var accentText: Color { dyn("#5952BC", "#ADB0E6") }
+    static var accentTint: Color { dyn("#5952BC", "#ADB0E6").opacity(0.13) }
     static let accentFill = LinearGradient(
         colors: [
-            Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? UIColor(hex: "#4B66E0") : UIColor(hex: "#3A5FE2") }),
-            Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? UIColor(hex: "#6A52E0") : UIColor(hex: "#5B44E0") }),
-            Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? UIColor(hex: "#8154DE") : UIColor(hex: "#8340DD") }),
+            Color(hex: "#586FCA"),   // 长春花蓝：白字 4.62
+            Color(hex: "#625BC8"),   // 靛紫：白字 5.45
+            Color(hex: "#7C5DC6"),   // 薰衣草紫：白字 4.95
         ],
         startPoint: .topLeading, endPoint: .bottomTrailing
     )
 
-    // 语义色（点/填充）
-    static var success: Color { dyn("#16B364", "#3DD68C") }
-    static var warn: Color { dyn("#F79009", "#FFB454") }
-    static var danger: Color { dyn("#F04438", "#FF6B6B") }
+    // 语义色（点/填充）：莫兰迪化的柔和绿 / 蜂蜜 / 陶土红
+    static var success: Color { dyn("#30A46C", "#7DCAA6") }
+    static var warn: Color { dyn("#D4A35C", "#DFBB86") }
+    static var danger: Color { dyn("#D37069", "#E09690") }
 
-    // 语义文字色（≥4.5:1）
-    static var successText: Color { dyn("#06753D", "#3DD68C") }
-    static var warnText: Color { dyn("#9E5000", "#FFB454") }
-    static var dangerText: Color { dyn("#BE261E", "#FF6B6B") }
+    // 语义文字色（浅色对 surface ≥5.3 / 10% tint ≥4.8 / sunken ≥4.5；深色 ≥6.7）
+    static var successText: Color { dyn("#236F4F", "#7DCAA6") }
+    static var warnText: Color { dyn("#8B5F23", "#DFBB86") }
+    static var dangerText: Color { dyn("#A94942", "#E09690") }
 
     // 线条 / 遮罩
     static var line: Color { dyn("#101522", "#FFFFFF").opacity(0.07) }
@@ -120,10 +121,10 @@ struct AuraBackground: View {
             if scheme == .light {
                 GeometryReader { geo in
                     let w = geo.size.width
-                    RadialGradient(colors: [Color(hex: "#7C5CFF").opacity(0.10), .clear],
+                    RadialGradient(colors: [Color(hex: "#8B86E8").opacity(0.09), .clear],
                                    center: .topLeading, startRadius: 0, endRadius: w * 0.85)
                     .frame(width: w, height: 320)
-                    RadialGradient(colors: [Color(hex: "#22D3EE").opacity(0.06), .clear],
+                    RadialGradient(colors: [Color(hex: "#8FD2E4").opacity(0.05), .clear],
                                    center: .topTrailing, startRadius: 0, endRadius: w * 0.6)
                     .frame(width: w, height: 240)
                     .offset(y: 40)
@@ -243,7 +244,7 @@ struct AuraGlowModifier: ViewModifier {
     @Environment(\.colorScheme) private var scheme
 
     func body(content: Content) -> some View {
-        content.shadow(color: enabled ? Aura.accentText.opacity(scheme == .dark ? 0.42 : 0.36) : .clear,
+        content.shadow(color: enabled ? Aura.accentText.opacity(scheme == .dark ? 0.30 : 0.24) : .clear,
                        radius: 10, x: 0, y: 8)
     }
 }

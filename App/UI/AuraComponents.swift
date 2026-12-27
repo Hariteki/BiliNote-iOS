@@ -22,7 +22,7 @@ struct AuraPrimaryButtonStyle: ButtonStyle {
                             .strokeBorder(LinearGradient(colors: [.white.opacity(0.35), .clear],
                                                          startPoint: .top, endPoint: .bottom), lineWidth: 1)
                     }
-                    .shadow(color: enabled ? Aura.accentText.opacity(configuration.isPressed ? 0.18 : 0.36) : .clear,
+                    .shadow(color: enabled ? Aura.accentText.opacity(configuration.isPressed ? 0.14 : 0.26) : .clear,
                             radius: configuration.isPressed ? 6 : 10, x: 0, y: configuration.isPressed ? 4 : 8)
             }
             .scaleEffect(configuration.isPressed && !reduceMotion ? 0.98 : 1)

@@ -101,7 +101,7 @@ private struct BackgroundSettings: View {
                         if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
                     }
                 }
-                if let error { Text(error).foregroundStyle(.red) }
+                if let error { Text(error).foregroundStyle(Aura.dangerText) }
             }
         }
         .auraForm()
@@ -127,7 +127,7 @@ private struct CacheSettings: View {
                 LabeledContent("临时缓存", value: bytes.map { ByteCountFormatter.string(fromByteCount: $0, countStyle: .file) } ?? "计算中…")
                 Button("清理缓存", role: .destructive) { confirm = true }
                     .disabled(bytes == 0)
-                if let error { Text(error).foregroundStyle(.red) }
+                if let error { Text(error).foregroundStyle(Aura.dangerText) }
             } footer: {
                 Text("保留历史笔记、原片截图、任务进度和本地转写模型。可在“音频转写”中单独管理模型。")
             }
