@@ -5,10 +5,6 @@ struct SenseVoiceASR: Sendable {
     enum Mode { case vad, direct }
     static let shared = SenseVoiceASR()
     var store = ASRModelStore.shared
-    /// 识别器执行后端："cpu"（默认）或 "coreml"（CoreML EP）。
-    /// 真机实测（61.5s 语音）：cpu RTF≈0.02，coreml RTF≈0.05 反而慢一倍多，
-    /// 故默认保持 cpu；coreml 仅作可选实验开关保留。
-    var provider = "cpu"
 
     func transcribe(_ audio: URL, mode: Mode = .vad,
                     progress: @escaping @Sendable (Double) -> Void = { _ in }) async throws -> Transcript {
@@ -17,12 +13,12 @@ struct SenseVoiceASR: Sendable {
             throw ASRError("整段识别仅适用于 30 秒内的短音频，请使用自动分段")
         }
         return try await store.withFiles { files in
-            try await Self.recognize(input, files, mode: mode, provider: provider, progress: progress)
+            try await Self.recognize(input, files, mode: mode, progress: progress)
         }
     }
 
     private static func recognize(_ audio: ASRAudio, _ files: ASRModelStore.Files,
-                                  mode: Mode, provider: String, progress: @Sendable (Double) -> Void) async throws -> Transcript {
+                                  mode: Mode, progress: @Sendable (Double) -> Void) async throws -> Transcript {
         try Task.checkCancellation()
         progress(0)
         let strings = CStringStorage()
@@ -35,7 +31,8 @@ struct SenseVoiceASR: Sendable {
         config.model_config.sense_voice.language = try strings.add("auto")
         config.model_config.sense_voice.use_itn = 1
         config.model_config.num_threads = Int32(min(4, max(2, ProcessInfo.processInfo.activeProcessorCount)))
-        config.model_config.provider = try strings.add(provider)
+        // 固定 cpu：真机实测（61.5s 语音）CoreML EP 对该 int8 模型 RTF 0.05，反而比 cpu 的 0.02 慢一倍多，不采用
+        config.model_config.provider = try strings.add("cpu")
         config.decoding_method = try strings.add("greedy_search")
         guard let recognizer = SherpaOnnxCreateOfflineRecognizer(&config) else {
             throw ASRError("本地转写模型加载失败")
