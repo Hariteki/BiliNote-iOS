@@ -21,6 +21,10 @@ struct NotePage: View {
     @State private var confirmClear = false
     @State private var confirmDelete = false
     @State private var showOutline = false
+    /// 目录点选后待执行的跳转目标（等 sheet 收起再滚动，避免滚动与转场打架）
+    @State private var outlineTarget: Int?
+    @State private var jumpTarget: Int?
+    @State private var jumps = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var dynamicType
     @Environment(\.openURL) private var openURL
@@ -58,13 +62,16 @@ struct NotePage: View {
         }
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
-                Button("目录", systemImage: "list.bullet.indent") { showOutline = true }
                 if panel == "问答" {
                     if !conversation.exchanges.isEmpty || conversation.unreadable {
                         Button("清空问答", systemImage: "trash") { confirmClear = true }
                             .disabled(conversation.pendingQuestion != nil)
                     }
                 } else if !markdown.isEmpty {
+                    // 目录只挂在「笔记」面板：按钮临时调出，点选章节跳转后自动收起
+                    if panel == "笔记" {
+                        Button("目录", systemImage: "list.bullet.indent") { showOutline = true }
+                    }
                     ShareLink(item: NoteExport(markdown: markdown, directory: directory, title: info.title),
                               preview: SharePreview(info.title, image: Image(systemName: "doc.richtext"))) {
                         Label("分享 Markdown", systemImage: "square.and.arrow.up")
@@ -96,6 +103,7 @@ struct NotePage: View {
             } catch { return }
         }
         .sensoryFeedback(.success, trigger: copied) { _, newValue in newValue }
+        .sensoryFeedback(.selection, trigger: jumps)
         .alert("清空这篇笔记的问答记录？", isPresented: $confirmClear) {
             Button("清空", role: .destructive) { conversation.clear(in: directory) }
             Button("取消", role: .cancel) {}
@@ -106,52 +114,71 @@ struct NotePage: View {
         } message: {
             Text("相关笔记、问答和下载内容也会删除。此操作无法撤销。")
         }
-        .sheet(isPresented: $showOutline) { outlineSheet }
+        .sheet(isPresented: $showOutline, onDismiss: applyOutlineJump) { outlineSheet }
         .fullScreenCover(item: $preview) { item in
             NoteGallery(items: document.screenshots, selected: item.id)
         }
     }
 
+    /// 目录收起后再滚动：等 sheet 收起的转场结束，避免滚动与转场动画互相遮挡。
+    private func applyOutlineJump() {
+        guard let target = outlineTarget else { return }
+        outlineTarget = nil
+        jumpTarget = target
+    }
+
     // MARK: 笔记面板
 
     private var note: some View {
-        ScrollView {
-            LazyVStack(alignment: .leading, spacing: 16) {
-                hero
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(info.title)
-                        .font(.system(size: 22, weight: .semibold))
-                        .foregroundStyle(Aura.ink)
-                    HStack(spacing: 6) {
-                        if !info.owner.isEmpty {
-                            Text(info.owner)
-                            Text("·")
+        ScrollViewReader { proxy in
+            ScrollView {
+                // 用 VStack 而非 LazyVStack：目录需要 scrollTo 定位到阅读卡内部的章节锚点，
+                // 且阅读卡本身已是全量渲染，懒加载没有收益。
+                VStack(alignment: .leading, spacing: 16) {
+                    hero
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(info.title)
+                            .font(.system(size: 22, weight: .semibold))
+                            .foregroundStyle(Aura.ink)
+                        HStack(spacing: 6) {
+                            if !info.owner.isEmpty {
+                                Text(info.owner)
+                                Text("·")
+                            }
+                            Text(JobVisuals.duration(info.duration)).monospacedDigit()
+                            if let styleID {
+                                Text("·")
+                                Text(StyleCatalog.name(for: styleID))
+                            }
                         }
-                        Text(JobVisuals.duration(info.duration)).monospacedDigit()
-                        if let styleID {
-                            Text("·")
-                            Text(StyleCatalog.name(for: styleID))
-                        }
-                    }
-                    .font(.system(size: 13))
-                    .foregroundStyle(Aura.ink2)
-                }
-                if noAudio {
-                    Label("该视频没有声音，已根据画面生成笔记", systemImage: "speaker.slash")
                         .font(.system(size: 13))
                         .foregroundStyle(Aura.ink2)
-                        .padding(12)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .auraSoft(radius: AuraRadius.small)
+                    }
+                    if noAudio {
+                        Label("该视频没有声音，已根据画面生成笔记", systemImage: "speaker.slash")
+                            .font(.system(size: 13))
+                            .foregroundStyle(Aura.ink2)
+                            .padding(12)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .auraSoft(radius: AuraRadius.small)
+                    }
+                    readingCard
+                    caption
                 }
-                readingCard
-                caption
+                .padding(.horizontal, AuraSpace.page)
+                .padding(.top, 4)
+                .padding(.bottom, 28)
             }
-            .padding(.horizontal, AuraSpace.page)
-            .padding(.top, 4)
-            .padding(.bottom, 28)
+            .scrollDismissesKeyboard(.interactively)
+            .onChange(of: jumpTarget) { _, target in
+                guard let target else { return }
+                withAnimation(reduceMotion || AuraStaticUI.enabled ? nil : .easeInOut(duration: 0.28)) {
+                    proxy.scrollTo(target, anchor: .top)
+                }
+                jumpTarget = nil
+                jumps += 1
+            }
         }
-        .scrollDismissesKeyboard(.interactively)
     }
 
     @ViewBuilder private var hero: some View {
@@ -181,44 +208,66 @@ struct NotePage: View {
     }
 
     private var readingCard: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            ForEach(Array(document.parts.enumerated()), id: \.offset) { _, part in
-                switch part {
-                case .markdown(let source):
-                    NoteMarkdown(source: source)
-                case .formula(let latex):
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        NoteFormula(latex: latex)
-                    }
-                    .padding(.vertical, 10)
-                    .padding(.horizontal, 12)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .auraInset(radius: AuraRadius.inset)
-                case .screenshot(let item):
-                    Button { preview = item } label: {
-                        NotePhoto(item: item)
-                            .clipShape(RoundedRectangle(cornerRadius: AuraRadius.small, style: .continuous))
-                            .overlay {
-                                RoundedRectangle(cornerRadius: AuraRadius.small, style: .continuous)
-                                    .strokeBorder(Aura.line, lineWidth: 1)
-                            }
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(item.label)
-                    .accessibilityHint("全屏浏览原片截图")
-                }
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(Array(document.blocks.enumerated()), id: \.element.id) { index, block in
+                blockView(block, isFirst: index == 0)
             }
-            if document.parts.isEmpty {
+            if document.blocks.isEmpty {
                 ContentUnavailableView("暂无笔记内容", systemImage: "doc.text")
             }
         }
-        .padding(20)
+        .padding(AuraSpace.largeCard)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background {
             RoundedRectangle(cornerRadius: AuraRadius.card, style: .continuous).fill(Aura.surface)
         }
         .overlay {
             RoundedRectangle(cornerRadius: AuraRadius.card, style: .continuous).strokeBorder(Aura.line, lineWidth: 1)
+        }
+    }
+
+    /// 正文块：Markdown / 公式 / 截图。块的 `.id` 就是目录章节锚点（`Heading.id`）。
+    @ViewBuilder private func blockView(_ block: NoteDocument.Block, isFirst: Bool) -> some View {
+        Group {
+            switch block.part {
+            case .markdown(let source):
+                NoteMarkdown(source: source)
+            case .formula(let latex):
+                ScrollView(.horizontal, showsIndicators: false) {
+                    NoteFormula(latex: latex)
+                }
+                .padding(.vertical, 10)
+                .padding(.horizontal, 12)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .auraInset(radius: AuraRadius.inset)
+            case .screenshot(let item):
+                Button { preview = item } label: {
+                    NotePhoto(item: item)
+                        .clipShape(RoundedRectangle(cornerRadius: AuraRadius.small, style: .continuous))
+                        .overlay {
+                            RoundedRectangle(cornerRadius: AuraRadius.small, style: .continuous)
+                                .strokeBorder(Aura.line, lineWidth: 1)
+                        }
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(item.label)
+                .accessibilityHint("全屏浏览原片截图")
+            }
+        }
+        .padding(.top, isFirst ? 0 : gapBefore(block))
+        .id(block.id)
+    }
+
+    /// 块前间距与主题口径一致：章节块用该级标题的上边距（28 / 26 / 20 / 18 / 16 / 16），
+    /// 其余块用 12（`NoteDocument.blockGap`），这样按标题切块后视觉节奏与整段 Markdown 相同。
+    private func gapBefore(_ block: NoteDocument.Block) -> CGFloat {
+        guard let level = block.heading?.level else { return NoteDocument.blockGap }
+        switch level {
+        case 1: return 28
+        case 2: return 26
+        case 3: return 20
+        case 4: return 18
+        default: return 16
         }
     }
 
@@ -303,25 +352,35 @@ struct NotePage: View {
         return parts.url
     }
 
-    // MARK: 目录
+    // MARK: 目录（临时调出，只负责跳转到对应章节）
 
     private var outlineSheet: some View {
         NavigationStack {
             Group {
-                if document.topics.isEmpty {
-                    ContentUnavailableView("暂无目录", systemImage: "list.bullet.indent",
-                                           description: Text("这篇笔记中没有可折叠的标题或列表。"))
+                if document.outline.isEmpty {
+                    AuraEmptyArt(symbol: "list.bullet.indent", title: "暂无目录",
+                                 caption: "笔记里出现标题后，这里就能快速跳转到对应章节。")
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else {
-                    List(document.topics, children: \.children) { topic in
-                        Text((try? AttributedString(markdown: topic.title)) ?? AttributedString(topic.title))
-                            .font(topic.children == nil ? .body : .headline)
-                            .foregroundStyle(Aura.ink)
-                            .listRowBackground(Color.clear)
+                    ScrollView {
+                        LazyVStack(spacing: 8) {
+                            Text("共 \(document.outline.count) 个章节 · 点按跳转到正文")
+                                .font(.system(size: 13))
+                                .foregroundStyle(Aura.ink2)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(.leading, 2)
+                            let depths = document.outlineDepths
+                            ForEach(Array(document.outline.enumerated()), id: \.element.id) { index, heading in
+                                outlineRow(heading, depth: depths[index])
+                            }
+                        }
+                        .padding(.horizontal, AuraSpace.page)
+                        .padding(.top, 8)
+                        .padding(.bottom, 28)
                     }
-                    .listStyle(.plain)
-                    .scrollContentBackground(.hidden)
                 }
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
             .auraPageBackground()
             .navigationTitle("目录")
             .navigationBarTitleDisplayMode(.inline)
@@ -332,6 +391,37 @@ struct NotePage: View {
         .presentationDetents([.medium, .large])
         .presentationCornerRadius(AuraRadius.sheet)
         .presentationDragIndicator(.visible)
+    }
+
+    /// 目录行：缩进 + 字重/字号/颜色表示章节层级（不使用装饰线）；点按即跳转并收起面板。
+    private func outlineRow(_ heading: NoteDocument.Heading, depth: Int) -> some View {
+        Button {
+            outlineTarget = heading.id
+            showOutline = false
+        } label: {
+            HStack(spacing: 8) {
+                Text((try? AttributedString(markdown: heading.title)) ?? AttributedString(heading.title))
+                    .font(.system(size: depth == 0 ? 15 : 14,
+                                  weight: depth == 0 ? .semibold : (depth == 1 ? .medium : .regular)))
+                    .foregroundStyle(depth <= 1 ? Aura.ink : Aura.ink2)
+                    .multilineTextAlignment(.leading)
+                    .lineLimit(2)
+                Spacer(minLength: 8)
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(Aura.ink3)
+                    .accessibilityHidden(true)
+            }
+            .padding(.vertical, 10)
+            .padding(.leading, 14 + CGFloat(depth) * 14)
+            .padding(.trailing, 12)
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            .auraSoft(radius: AuraRadius.control)
+            .contentShape(RoundedRectangle(cornerRadius: AuraRadius.control, style: .continuous))
+        }
+        .buttonStyle(AuraOutlineRowStyle())
+        .accessibilityLabel(heading.title)
+        .accessibilityHint("跳转到该章节")
     }
 
     static func time(_ seconds: Int) -> String {
@@ -353,5 +443,17 @@ private struct NoteExport: Transferable {
             let clean = item.title.replacingOccurrences(of: #"[/:\n\r]"#, with: "-", options: .regularExpression)
             return "\(clean.isEmpty ? "笔记" : String(clean.prefix(60))).md"
         }
+    }
+}
+
+/// 目录行按压反馈：轻微缩放 + 变淡（尊重「减弱动态」）。
+private struct AuraOutlineRowStyle: ButtonStyle {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.985 : 1)
+            .opacity(configuration.isPressed ? 0.86 : 1)
+            .animation(reduceMotion ? nil : AuraMotion.press, value: configuration.isPressed)
     }
 }

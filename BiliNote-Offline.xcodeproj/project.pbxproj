@@ -70,6 +70,7 @@
 		B9FD86968FCB6A516436AA6D /* TestResources in Resources */ = {isa = PBXBuildFile; fileRef = EE7F83C43275AC399A2E7A87 /* TestResources */; };
 		BB652FF5E641933F0A67FBF9 /* SettingsPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6EBF3F8943C0399382351D78 /* SettingsPage.swift */; };
 		C278485331C090D4264AC211 /* LLMTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 65570CD9052E87DB5A6F0FAE /* LLMTests.swift */; };
+		C8D8641D19325463274AF50D /* NoteDocumentTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F098F6C8395813009BBF1010 /* NoteDocumentTests.swift */; };
 		CBBC0E7523D38361EB11BC23 /* HistoryPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = F07BEEEBC230B92051912275 /* HistoryPage.swift */; };
 		CE5B9F1CD13668E335FADA9D /* BiliDownloadTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA1F5CDFE9C66ED54F7A3650 /* BiliDownloadTests.swift */; };
 		CE89A9531B49A328E9C9A198 /* MediaTransfers.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C7ECC163F7130B82247F1EB /* MediaTransfers.swift */; };
@@ -213,6 +214,7 @@
 		EDAF7C2910CDE3974982A64F /* LLMASR.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LLMASR.swift; sourceTree = "<group>"; };
 		EE7F83C43275AC399A2E7A87 /* TestResources */ = {isa = PBXFileReference; lastKnownFileType = folder; path = TestResources; sourceTree = SOURCE_ROOT; };
 		F07BEEEBC230B92051912275 /* HistoryPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HistoryPage.swift; sourceTree = "<group>"; };
+		F098F6C8395813009BBF1010 /* NoteDocumentTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteDocumentTests.swift; sourceTree = "<group>"; };
 		F4920671FE31D7DF8B4AB34D /* BiliNoteWidget.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = BiliNoteWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		F7D785D7702079A91A6802BD /* SherpaOnnxC.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; name = SherpaOnnxC.xcframework; path = Vendor/SherpaOnnxC.xcframework; sourceTree = "<group>"; };
 		FB70C9B6E6F2DB6ABC0B7D5C /* CookieStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CookieStore.swift; sourceTree = "<group>"; };
@@ -251,6 +253,7 @@
 				B8A8D439D68FD4866D02ADE4 /* FavoritesTests.swift */,
 				65570CD9052E87DB5A6F0FAE /* LLMTests.swift */,
 				7392BB91EED4F26056F8281C /* MediaKitTests.swift */,
+				F098F6C8395813009BBF1010 /* NoteDocumentTests.swift */,
 				8641B3E9B123E488CABAB786 /* ScreenTests.swift */,
 				A5B4ED2BE3C70292BB1EB139 /* SettingsTests.swift */,
 				8B2F01F393D6A12AE6CF3286 /* SherpaSmokeTests.swift */,
@@ -674,6 +677,7 @@
 				DA6F616B4BC34CA2BCC18C69 /* FavoritesTests.swift in Sources */,
 				C278485331C090D4264AC211 /* LLMTests.swift in Sources */,
 				FFB77764B2341CBC1731A48D /* MediaKitTests.swift in Sources */,
+				C8D8641D19325463274AF50D /* NoteDocumentTests.swift in Sources */,
 				63A9537D68F284045D5B6BD8 /* ScreenTests.swift in Sources */,
 				0BE5FCE23AF2CD43EF1A1C55 /* SettingsTests.swift in Sources */,
 				84075AE9CF25AC2EFA174ED5 /* SherpaSmokeTests.swift in Sources */,

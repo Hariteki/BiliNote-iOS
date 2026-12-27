@@ -163,3 +163,31 @@
 
 - H1–H3 纯 ink 靠字号/字重分层；H4–H6 逐级降为 ink2 / ink3，形成颜色层级；强调色只保留在链接 / 行内代码 / 列表标记 / 任务勾选 / 分隔点。
 - 验证：临时主题预览（单段引用、多段引用+列表、H1–H6、表格、代码、分隔线，浅/深 4 张，已删测试）；`ScreenTests` 重拍；全量测试与 Release arm64 构建通过。
+
+## 大纲并入正文：目录按钮临时调出 + 章节跳转（2026-12-28）
+
+不再有独立的「大纲」内容，大纲并入正文；正文右上角一个「目录」按钮临时调出章节列表，**唯一职责是点选后跳转到正文对应章节**，选完即收起。
+
+**数据模型（`NoteDocument.swift`）**
+- 正文改为块表 `blocks: [Block]`（`id` 连续，块类型 = `.markdown(String)` / `.formula` / `.screenshot`），`outline: [Heading]`（`id` = 该章节块的 `Block.id`）与 `outlineDepths`（相对最浅标题归一化，0 起、最多 2 级）。
+- 原有公式 / 截图切分保留；新增 `sections(_:)` 按 ATX 标题行（`#`–`######`）把 Markdown 切成「章节块」：
+  - 仅标题行开头的块进入 `outline`（列表项不再进目录，目录只服务「跳转到章节」）；
+  - 围栏代码块（```³ / ~~~³，允许 ≤3 前导空格、闭合长度 ≥ 开启）内部的 `#` 不切分、不入目录；`#标签`（无空格）、`#######`、四空格缩进、空标题均不算标题；闭合 `###` 序列会去掉；
+  - 同名标题各自独立锚点（按块 id，不依赖标题文本）；序言与公式/截图后的续段作为无标题块保留。
+- `outlineDepths`：`##` → 0、`###` → 1、`####` → 2（封顶）；只有 `###` 时以它为顶层。
+
+**渲染（`NotePage.swift`）**
+- 阅读卡从 `VStack(spacing: 8)` 改为 `VStack(spacing: 0)` + 每块 `.padding(.top, gapBefore(block)).id(block.id)`：标题块用该级标题在主题里的上边距（28 / 26 / 20 / 18 / 16 / 16），其余块用 `NoteDocument.blockGap = 12` —— 与 MarkdownUI 内部 `BlockSequence`「前块底边距 / 后块上边距取 max」口径一致，切块后行距、段距与整段渲染逐像素相同（ScreenTests 对比确认）。
+- `note` 面板改用 `ScrollViewReader` + 非懒 `VStack`（阅读卡本就全量渲染，懒加载无收益，且 `scrollTo` 需要到达卡片内部锚点）。
+- 跳转时序：目录行点按 → `outlineTarget = heading.id` + `showOutline = false` → sheet `onDismiss` 触发 `applyOutlineJump()` → `jumpTarget` 变化 → `withAnimation(easeInOut 0.28 / 减弱动态时 nil)` `proxy.scrollTo(id, anchor: .top)` + `.sensoryFeedback(.selection)`。目标块顶对齐视口顶，标题自带 20–28pt 上留白，不贴分隔。
+- 工具栏：**「目录」按钮只在「笔记」面板出现**；原文/问答保留分享与「···」；问答的清空钮不变。sheet 仍为系统 `.presentationDetents([.medium, .large])` + r28 + 拖拽指示（不另造浮层）。
+
+**目录 UI（符合 v2.2 柔光拟态规范）**
+- 背景 `AuraBackground`；导航栏 inline「目录」+「完成」；顶部说明「共 N 个章节 · 点按跳转到正文」（13 ink2）。
+- 行 = `Button`（`AuraSoftButtonStyle` 之外的卡片行：`.auraSoft(radius: AuraRadius.control)`、内距 v10 / 前 14+14×depth / 后 12、minHeight 44、chevron 收进卡片）：**层级只用缩进 + 字号 + 字重 + 颜色**（不使用装饰线）——深度 0：15 Semibold ink；深度 1：14 Medium ink；深度 2：14 Regular ink2。按压反馈 `AuraOutlineRowStyle`（scale 0.985 + opacity 0.86，尊重减弱动态）。
+- 无障碍：行 `accessibilityLabel(title)` + hint「跳转到该章节」；chevron 隐藏；空态 `AuraEmptyArt(list.bullet.indent / 暂无目录 / 笔记里出现标题后，这里就能快速跳转到对应章节。)`。
+
+**测试与验证**
+- 新增 `Tests/NoteDocumentTests.swift` 7 项：目录仅标题且锚点 id 指向标题块、代码围栏内标题忽略、非法标题形式忽略 + 闭合 `##` 去除、同名标题独立锚点、公式/截图块 id 连续且锚点正确、`outlineDepths` 归一化、`blockGap`。
+- 模拟器探针（临时 UI 测试 + 夹具笔记，验证后已删除）：8 章节长笔记 → 点「目录」→ 点「第五章」→ sheet 收起 → 第五章 minY 落在视口上部（100–430）；再跳第八章（末章贴底可见）；再跳回第一章回到顶部。截图已本地归档（未随仓库发布）。
+- 模拟器全量：**64 单测 + 2 UI 冒烟全绿**（深测 4 项跳过）；Release arm64 免签通过；`ScreenTests` 15 张重拍确认正文间距不变。
