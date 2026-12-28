@@ -305,11 +305,6 @@ struct FavoriteVideosPage: View {
 
     private func cover(_ video: FavVideo, status: FavRowState?, selected: Bool) -> some View {
         AuraThumb(url: video.cover, width: 96, radius: 12, maxPixel: 360, placeholderSymbol: "play.rectangle")
-            .overlay(alignment: .topLeading) {
-                if let status {
-                    coverBadge(status).padding(6)
-                }
-            }
             .overlay(alignment: .bottomTrailing) {
                 if video.duration > 0 {
                     AuraDurationBadge(text: Self.duration(video.duration)).padding(6)
@@ -337,21 +332,6 @@ struct FavoriteVideosPage: View {
                 }
             }
             .accessibilityHidden(true)
-    }
-
-    @ViewBuilder private func coverBadge(_ status: FavRowState) -> some View {
-        if status.running, let fraction = status.fraction {
-            AuraProgressRing(fraction: fraction, tone: .accent, size: 20, lineWidth: 2.25,
-                             centerSymbol: status.symbol, showsPercent: false)
-                .padding(2)
-                .background(Circle().fill(Aura.surface.opacity(0.94)))
-                .accessibilityHidden(true)
-        } else {
-            AuraStatusBadge(tone: status.tone, symbol: status.symbol, size: 20)
-                .padding(2)
-                .background(Circle().fill(Aura.surface.opacity(0.94)))
-                .accessibilityHidden(true)
-        }
     }
 
     private func selectionCircle(for video: FavVideo, selected isSelected: Bool, selectable: Bool,

@@ -145,13 +145,12 @@ struct NotesPage: View {
                     .buttonStyle(AuraPillButtonStyle(tone: .tint))
                     .disabled(visibleIDs.isEmpty)
                     .accessibilityIdentifier("invert-notes")
-                if !selected.isEmpty {
-                    Button("删除", systemImage: "trash", role: .destructive) { deletion = selected }
-                        .buttonStyle(AuraPillButtonStyle(tone: .danger))
-                        .accessibilityLabel("删除所选")
-                        .accessibilityIdentifier("delete-selected")
-                        .transition(.opacity.combined(with: .scale(scale: 0.85)))
-                }
+                // 删除钮常驻（未选中禁用）：右侧按钮组宽度恒定，全选 / 反选的位置不会随选中状态变化而移动
+                Button("删除", systemImage: "trash", role: .destructive) { deletion = selected }
+                    .buttonStyle(AuraPillButtonStyle(tone: .danger))
+                    .disabled(selected.isEmpty)
+                    .accessibilityLabel("删除所选")
+                    .accessibilityIdentifier("delete-selected")
                 Button("完成") { setEditing(false) }
                     .buttonStyle(AuraPillButtonStyle(tone: .filled))
                     .accessibilityIdentifier("finish-selection")
