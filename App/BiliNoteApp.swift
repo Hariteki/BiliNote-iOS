@@ -98,6 +98,8 @@ final class NoteLibrary {
     /// 最近一次由运行中转为成功的任务（供「笔记已生成 · 查看」胶囊与 Tab 圆点）。
     var completedJob: NoteJob?
     var problem: String?
+    /// 已经向用户展示过的存储错误：用户点掉提示后不因队列后续刷新而反复弹出。
+    @ObservationIgnored private var reportedStorageError: String?
     private let engine: TaskEngine
 
     init(engine: TaskEngine = .shared) { self.engine = engine }
@@ -113,7 +115,10 @@ final class NoteLibrary {
                 if job.stage == .failed { failures += 1 }
             }
             jobs = snapshot
-            if let error = await engine.storageError, problem != error { problem = error }
+            if let error = await engine.storageError, reportedStorageError != error {
+                reportedStorageError = error
+                problem = error
+            }
         }
     }
 

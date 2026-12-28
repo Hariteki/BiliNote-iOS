@@ -274,6 +274,13 @@ private struct OptionsEditor: View {
     var body: some View {
         NavigationStack {
             Form {
+                // 错误提示放最上方：中等高度弹层里表单底部在折叠区之外，用户点「完成」后看不到任何反馈
+                if let problem {
+                    Section {
+                        Label(problem, systemImage: "exclamationmark.triangle")
+                            .foregroundStyle(Aura.dangerText)
+                    }
+                }
                 GenerationOptionsView(options: $options)
                 Section("模型与转写") {
                     LabeledContent("模型", value: options.provider.model.isEmpty ? "尚未配置" : options.provider.model)
@@ -292,7 +299,6 @@ private struct OptionsEditor: View {
                         Text("Groq").tag("groq")
                     }
                 }
-                if let problem { Text(problem).foregroundStyle(Aura.dangerText) }
             }
             .auraForm()
             .navigationTitle("生成选项")
