@@ -125,6 +125,12 @@ final class NoteReaderTests: XCTestCase {
                                                       effectiveRange: nil) as? NSParagraphStyle
         XCTAssertTrue(cellStyle?.textBlocks.first is NSTextTableBlock)
         XCTAssertEqual(cellStyle?.alignment, .right)
+        // 同一表头行各列段前距必须为 0，否则首列（唯一带段前距的单元格）会被向下推，表头上下错位
+        let headLeft = ns.range(of: "地点")
+        let headLeftStyle = content.attributed.attribute(.paragraphStyle, at: headLeft.location,
+                                                         effectiveRange: nil) as? NSParagraphStyle
+        XCTAssertEqual(headLeftStyle?.paragraphSpacingBefore, 0)
+        XCTAssertEqual(cellStyle?.paragraphSpacingBefore, 0)
 
         // 行内公式、块公式、截图都转为附件；截图可点开画廊（bilinote://shot/5）
         var attachments = 0

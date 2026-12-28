@@ -683,17 +683,15 @@ enum NoteReaderBuilder {
         for block in blocks {
             if case .table(let columns, let alignments, let isHeader, let row, let column, let tableID) = block.kind {
                 let isNewTable = table == nil || currentTableID != tableID || tableColumns != columns
-                var before: CGFloat = 0
                 if isNewTable {
                     finalizeTable()
                     let prevBacked = previous?.isTableBacked ?? input.noAudio
                     var desired = previous.map { Self.gap(from: $0, to: block.kind) } ?? 16
                     if case .table = previous, prevBacked { desired = 16 }
-                    if prevBacked {
+                    // 表格距上一块的空白统一用空行占位：若用段前距，只会作用到首行第一个单元格，
+                    // 导致同一行里首列文字比其他列低一截（表头上下错位）。
+                    if previous != nil {
                         insertSpacer(to: output, height: desired)
-                        before = 0
-                    } else {
-                        before = desired
                     }
                     let created = NSTextTable()
                     created.numberOfColumns = columns
@@ -709,7 +707,7 @@ enum NoteReaderBuilder {
                 }
                 guard let table else { continue }
                 appendTableCell(to: output, pieces: block.pieces, table: table, alignments: alignments,
-                                isHeader: isHeader, row: row, column: column, before: before,
+                                isHeader: isHeader, row: row, column: column,
                                 base: base, palette: palette, prepared: prepared, scheme: scheme)
                 previous = block.kind
                 continue
@@ -1263,7 +1261,7 @@ enum NoteReaderBuilder {
     @MainActor
     private static func appendTableCell(to output: NSMutableAttributedString, pieces: [Piece], table: NSTextTable,
                                         alignments: [NSTextAlignment], isHeader: Bool, row: Int, column: Int,
-                                        before: CGFloat, base: CGFloat, palette: Palette,
+                                        base: CGFloat, palette: Palette,
                                         prepared: Prepared, scheme: ColorScheme) {
         let cell = NSTextTableBlock(table: table, startingRow: row, rowSpan: 1,
                                     startingColumn: column, columnSpan: 1)
@@ -1281,7 +1279,7 @@ enum NoteReaderBuilder {
         }
         let size = base * 0.88
         let alignment = column < alignments.count ? alignments[column] : .natural
-        let style = paragraphStyle(lineSpacing: size * 0.3, before: before, blocks: [cell], alignment: alignment)
+        let style = paragraphStyle(lineSpacing: size * 0.3, before: 0, blocks: [cell], alignment: alignment)
         let font = UIFont.systemFont(ofSize: size, weight: isHeader ? .semibold : .regular)
         appendParagraph(to: output, pieces: pieces, font: font, color: palette.ink, style: style,
                         palette: palette, prepared: prepared, scheme: scheme)
