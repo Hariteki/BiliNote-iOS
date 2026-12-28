@@ -52,7 +52,9 @@ private final class AuraCardLayoutManager: NSLayoutManager {
             let outside = CGMutablePath()
             outside.addRect(context.boundingBoxOfClipPath)
             for table in tables {
-                let expanded = table.rect.insetBy(dx: -1, dy: -1)
+                // 排除区外扩 8pt：TextKit 单元格描边/抗锯齿会稍微超出表格行片段包围盒，
+                // 外扩不足会在圆角外漏出直角的细线残影；外扩后表格外只剩卡片本身，不会误伤其他背景。
+                let expanded = table.rect.insetBy(dx: -8, dy: -8)
                 outside.addPath(UIBezierPath(roundedRect: expanded, cornerRadius: table.style.radius).cgPath)
             }
             context.saveGState()
