@@ -6,9 +6,17 @@ struct NotesPage: View {
     @Binding var openedNote: NoteJob?
     @Environment(NoteLibrary.self) private var library
     @State private var search = ""
-    @State private var editing = false
-    @State private var selected = Set<UUID>()
+    @State private var editing: Bool
+    @State private var selected: Set<UUID>
     @State private var deletion = Set<UUID>()
+
+    init(tab: Binding<AppTab>, openedNote: Binding<NoteJob?>,
+         editing: Bool = false, selected: Set<UUID> = []) {
+        _tab = tab
+        _openedNote = openedNote
+        _editing = State(initialValue: editing)
+        _selected = State(initialValue: selected)
+    }
 
     private struct Group: Identifiable {
         let id: String
@@ -35,18 +43,24 @@ struct NotesPage: View {
         NavigationStack {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 12) {
-                    AuraPageHeader(title: "笔记", trailing: AnyView(headerActions))
+                    AuraPageHeader(title: "笔记")
                     if !inProgress.isEmpty { statusCapsule }
                     AuraSearchField(placeholder: "搜索标题、UP 主或视频编号", text: $search)
                     if all.isEmpty {
+                        if editing { listHeader("笔记") }
                         emptyState
                     } else {
-                        ForEach(groups(all)) { group in
-                            Text(group.id)
-                                .font(.system(size: 12, weight: .semibold))
-                                .foregroundStyle(Aura.ink3)
-                                .padding(.top, 6)
-                                .padding(.leading, 2)
+                        ForEach(Array(groups(all).enumerated()), id: \.element.id) { index, group in
+                            if index == 0 {
+                                // 选择入口 / 编辑态操作条：放在首个日期分组这一行（原页头右上角移下来）
+                                listHeader(group.id)
+                            } else {
+                                Text(group.id)
+                                    .font(.system(size: 12, weight: .semibold))
+                                    .foregroundStyle(Aura.ink3)
+                                    .padding(.top, 6)
+                                    .padding(.leading, 2)
+                            }
                             ForEach(group.jobs) { job in
                                 noteRow(job)
                             }
@@ -82,20 +96,74 @@ struct NotesPage: View {
         }
     }
 
-    private var headerActions: some View {
-        HStack(spacing: 8) {
-            if editing && !selected.isEmpty {
-                Button("删除所选", systemImage: "trash", role: .destructive) { deletion = selected }
-                    .labelStyle(.iconOnly)
-                    .buttonStyle(AuraDangerButtonStyle())
+    private enum PillTone { case tint, filled, danger }
+
+    /// 紧凑胶囊操作钮（视觉高 32，用于列表分组行内的选择 / 完成 / 删除所选）。
+    private func pill(_ title: String, symbol: String?, tone: PillTone, identifier: String? = nil,
+                      action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 4) {
+                if let symbol {
+                    Image(systemName: symbol).font(.system(size: 11, weight: .semibold))
+                }
+                Text(title).font(.system(size: 13, weight: .semibold))
             }
-            Button(editing ? "完成" : "选择") {
-                editing.toggle()
-                if !editing { selected.removeAll() }
+            .foregroundStyle(tone == .filled ? Color.white : (tone == .danger ? Aura.dangerText : Aura.accentText))
+            .padding(.horizontal, 11)
+            .frame(height: 32)
+            .background {
+                switch tone {
+                case .tint:
+                    Capsule().fill(Aura.accentTint)
+                        .overlay(Capsule().strokeBorder(Aura.accentText.opacity(0.18), lineWidth: 1))
+                case .filled:
+                    Capsule().fill(Aura.accentFill)
+                        .overlay(Capsule().strokeBorder(LinearGradient(colors: [.white.opacity(0.35), .clear],
+                                                                       startPoint: .top, endPoint: .bottom), lineWidth: 1))
+                        .shadow(color: Aura.accentText.opacity(0.11), radius: 4, x: 0, y: 2)
+                case .danger:
+                    Capsule().fill(Aura.danger.opacity(0.12))
+                        .overlay(Capsule().strokeBorder(Aura.danger.opacity(0.24), lineWidth: 1))
+                }
             }
-            .buttonStyle(AuraSoftButtonStyle())
-            .disabled(notes.isEmpty && !editing)
+            .contentShape(Capsule())
         }
+        .buttonStyle(.plain)
+        .accessibilityLabel(title)
+        .accessibilityIdentifier(identifier ?? title)
+    }
+
+    /// 首个日期分组行：平时是「今天 … 选择」，编辑态变成「选择要删除的笔记 / 已选 N 条 … 删除所选 + 完成」。
+    private func listHeader(_ title: String) -> some View {
+        HStack(spacing: 8) {
+            if editing {
+                Text(selected.isEmpty ? "选择要删除的笔记" : "已选 \(selected.count) 条")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(selected.isEmpty ? Aura.ink3 : Aura.accentText)
+                    .contentTransition(.numericText())
+                Spacer(minLength: 8)
+                if !selected.isEmpty {
+                    pill("删除所选", symbol: "trash", tone: .danger, identifier: "delete-selected") {
+                        deletion = selected
+                    }
+                }
+                pill("完成", symbol: nil, tone: .filled, identifier: "finish-selection") {
+                    editing = false
+                    selected.removeAll()
+                }
+            } else {
+                Text(title)
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(Aura.ink3)
+                Spacer(minLength: 8)
+                pill("选择", symbol: "checkmark.circle", tone: .tint, identifier: "select-notes") {
+                    editing = true
+                }
+            }
+        }
+        .frame(minHeight: 32)
+        .padding(.top, 2)
+        .padding(.horizontal, 2)
     }
 
     private var statusCapsule: some View {
@@ -158,7 +226,7 @@ struct NotesPage: View {
                 .accessibilityLabel(isSelected ? "取消选择 \(job.title)" : "选择 \(job.title)")
                 .accessibilityAddTraits(isSelected ? [.isSelected] : [])
             }
-            NoteCard(job: job)
+            NoteCard(job: job, showsChevron: !editing)
         }
         .padding(.vertical, 10)
         .padding(.horizontal, 12)
@@ -207,6 +275,7 @@ struct NotesPage: View {
 /// 封面笔记卡：96×54 封面 + 时长角标 + 标题 + meta（UP 主 · 风格）+ 时间。
 struct NoteCard: View {
     let job: NoteJob
+    var showsChevron = true
 
     var body: some View {
         HStack(alignment: .center, spacing: 12) {
@@ -232,9 +301,11 @@ struct NoteCard: View {
                     .foregroundStyle(Aura.ink3)
             }
             Spacer(minLength: 2)
-            Image(systemName: "chevron.right")
-                .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(Aura.ink3)
+            if showsChevron {
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(Aura.ink3)
+            }
         }
     }
 

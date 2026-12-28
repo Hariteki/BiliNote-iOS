@@ -3,7 +3,7 @@ import XCTest
 @testable import BiliNote
 
 /// 用独立窗口和临时任务生成对照图，不读取用户的历史或登录信息。
-/// 6 个页面 × 浅色 / 深色 / 超大字 = 18 张；启动时关闭动画与循环效果，保证截图为确定帧。
+/// 7 个页面 × 浅色 / 深色 / 超大字 = 21 张；启动时关闭动画与循环效果，保证截图为确定帧。
 @MainActor
 final class ScreenTests: XCTestCase {
     func testNotesAndSettingsAppearances() async throws {
@@ -81,6 +81,7 @@ final class ScreenTests: XCTestCase {
                                          preview: favVideos, selection: ["BV1Dddd44444"])
         let pages: [(String, AnyView)] = [
             ("notes", AnyView(NotesPage(tab: .constant(.notes), openedNote: .constant(nil)))),
+            ("notesedit", AnyView(NotesPage(tab: .constant(.notes), openedNote: .constant(nil), editing: true))),
             ("note", AnyView(NavigationStack { note })),
             ("settings", AnyView(SettingsPage(tab: .constant(.settings)))),
             ("favorites", AnyView(FavoritesPage(tab: .constant(.favorites), processed: [],
