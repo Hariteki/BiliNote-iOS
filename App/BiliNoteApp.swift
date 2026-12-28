@@ -38,15 +38,15 @@ struct RootView: View {
     var body: some View {
         @Bindable var library = library
         TabView(selection: $tab) {
-            Tab("笔记", systemImage: "book", value: AppTab.notes) {
-                NotesPage(tab: $tab, openedNote: $openedNote)
-            }
             Tab("生成", systemImage: "plus.circle", value: AppTab.create) {
                 CreatePage(tab: $tab, configure: { tab = .settings }) { job in
                     library.clearCompleted()
                     openedNote = job
                     tab = .notes
                 }
+            }
+            Tab("笔记", systemImage: "book", value: AppTab.notes) {
+                NotesPage(tab: $tab, openedNote: $openedNote)
             }
             Tab("收藏", systemImage: "bookmark", value: AppTab.favorites) {
                 FavoritesPage(tab: $tab, processed: Set(library.jobs.filter { $0.stage == .success }.compactMap { $0.info?.bvid }),

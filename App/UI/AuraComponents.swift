@@ -914,8 +914,8 @@ struct AuraFloatingTabBar: View {
     }
 
     private let items: [Item] = [
-        .init(tab: .notes, title: "笔记", symbol: "book", selectedSymbol: "book.fill", identifier: "tab-notes"),
         .init(tab: .create, title: "生成", symbol: "plus.circle", selectedSymbol: "plus.circle.fill", identifier: "tab-create"),
+        .init(tab: .notes, title: "笔记", symbol: "book", selectedSymbol: "book.fill", identifier: "tab-notes"),
         .init(tab: .favorites, title: "收藏", symbol: "bookmark", selectedSymbol: "bookmark.fill", identifier: "tab-favorites"),
         .init(tab: .settings, title: "设置", symbol: "gearshape", selectedSymbol: "gearshape.fill", identifier: "tab-settings"),
     ]
