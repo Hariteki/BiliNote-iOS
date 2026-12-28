@@ -93,7 +93,7 @@ struct NotesPage: View {
                 editing.toggle()
                 if !editing { selected.removeAll() }
             }
-            .buttonStyle(AuraSoftButtonStyle(small: true))
+            .buttonStyle(AuraSoftButtonStyle())
             .disabled(notes.isEmpty && !editing)
         }
     }

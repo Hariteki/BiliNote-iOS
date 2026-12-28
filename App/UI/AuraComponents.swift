@@ -65,29 +65,32 @@ struct AuraSoftButtonStyle: ButtonStyle {
     var small = false
     /// 撑满父容器宽度（任务详情底部的并排按钮用）
     var expands = false
+    /// 视觉高度：默认 44，与危险按钮 / 输入框 / 粘贴按钮一致；与 50 高主 CTA 并排的圆钮可传 50
+    var height: CGFloat = 44
+    var radius: CGFloat = AuraRadius.small
     @Environment(\.isEnabled) private var enabled
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(size: small ? 13 : 15, weight: .medium))
+            .font(.system(size: small ? 14 : 15, weight: .medium))
             .foregroundStyle(Aura.ink)
             .padding(.horizontal, small ? 12 : 14)
-            // 视觉高度：小号 ≈34、常规 ≈34（规范 34–44）；外层 44 只撑热区
-            .padding(.vertical, small ? 9 : 8)
+            // 背景直接铺满 44 高（不再靠外层透明热区凑数），图标按钮最小宽度同高 → 44×44
+            .frame(minWidth: height, maxWidth: expands ? .infinity : nil, minHeight: height)
             .background {
-                RoundedRectangle(cornerRadius: AuraRadius.small, style: .continuous)
+                let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+                shape
                     .fill(Aura.surface)
                     .shadow(color: scheme == .dark ? .clear : Color(hex: "#566896").opacity(0.14), radius: 2, x: 0, y: 1)
                     .overlay {
-                        RoundedRectangle(cornerRadius: AuraRadius.small, style: .continuous)
+                        shape
                             .strokeBorder(scheme == .dark ? Color.white.opacity(0.10) : Color.white.opacity(0.7), lineWidth: 1)
                     }
                     .opacity(configuration.isPressed ? 0.82 : 1)
             }
-            .frame(maxWidth: expands ? .infinity : nil, minHeight: 44)
-            .contentShape(Rectangle())
+            .contentShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
             .opacity(enabled ? 1 : 0.4)
             .scaleEffect(configuration.isPressed && !reduceMotion ? 0.98 : 1)
             .animation(reduceMotion ? nil : AuraMotion.press, value: configuration.isPressed)
@@ -924,10 +927,9 @@ struct AuraConfigBanner: View {
             Button("设置 AI 模型后即可开始生成", action: action)
                 .buttonStyle(AuraSoftButtonStyle(small: true))
         }
-        // 软按钮外层有 5pt 不可见热区，底部留 10 让视觉边距与顶部 16 对称
         .padding(.horizontal, AuraSpace.card)
         .padding(.top, AuraSpace.card)
-        .padding(.bottom, 10)
+        .padding(.bottom, AuraSpace.card)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(RoundedRectangle(cornerRadius: AuraRadius.control, style: .continuous).fill(Aura.warn.opacity(0.10)))
         .overlay {
@@ -1062,16 +1064,16 @@ struct AuraJobCard: View {
         HStack(spacing: 8) {
             if job.canStart {
                 Button(startTitle, systemImage: "play.fill", action: onStart)
-                    .buttonStyle(AuraSoftButtonStyle(small: true))
+                    .buttonStyle(AuraSoftButtonStyle())
             } else {
                 Button("暂停", systemImage: "pause.fill", action: onPause)
-                    .buttonStyle(AuraSoftButtonStyle(small: true))
+                    .buttonStyle(AuraSoftButtonStyle())
             }
             Button("选项", systemImage: "slider.horizontal.3", action: onOptions)
-                .buttonStyle(AuraSoftButtonStyle(small: true))
+                .buttonStyle(AuraSoftButtonStyle())
             Button("详情", systemImage: "info.circle", action: onDetail)
                 .labelStyle(.iconOnly)
-                .buttonStyle(AuraSoftButtonStyle(small: true))
+                .buttonStyle(AuraSoftButtonStyle())
             Spacer(minLength: 4)
             Button("删除", systemImage: "trash", role: .destructive, action: onDelete)
                 .labelStyle(.iconOnly)

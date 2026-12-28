@@ -207,11 +207,13 @@ struct FavoriteVideosPage: View {
                 }
                 .buttonStyle(AuraPrimaryButtonStyle())
                 .accessibilityIdentifier("generate-selected")
-                Button("清空", systemImage: "xmark") { selected.removeAll() }
-                    .labelStyle(.iconOnly)
-                    .buttonStyle(AuraSoftButtonStyle())
-                    .accessibilityLabel("清空选择")
-                    .accessibilityIdentifier("clear-selection")
+                Button { selected.removeAll() } label: {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 17, weight: .semibold))
+                }
+                .buttonStyle(AuraSoftButtonStyle(height: 50, radius: AuraRadius.control))
+                .accessibilityLabel("清空选择")
+                .accessibilityIdentifier("clear-selection")
             }
             .padding(.horizontal, AuraSpace.page)
             .padding(.top, 10)
