@@ -99,12 +99,10 @@ final class DeepFlowTests: XCTestCase {
         Thread.sleep(forTimeInterval: 1.0)
         shot(app, "deep-10-notes-list")
 
-        // 打开最新一条笔记（点第一行）
-        let title = app.staticTexts.containing(NSPredicate(format: "label CONTAINS ' · '")).firstMatch
-        if title.waitForExistence(timeout: 6) {
-            title.tap()
-        } else if app.staticTexts.containing(NSPredicate(format: "label CONTAINS ' · '")).firstMatch.waitForExistence(timeout: 3) {
-            app.staticTexts.containing(NSPredicate(format: "label CONTAINS ' · '")).firstMatch.tap()
+        // 打开最新一条笔记（列表行的元信息含「UP 主 · 风格」）
+        let row = app.staticTexts.containing(NSPredicate(format: "label CONTAINS ' · '")).firstMatch
+        if row.waitForExistence(timeout: 6) {
+            row.tap()
         } else {
             throw XCTSkip("没有可用于打开的历史笔记")
         }
