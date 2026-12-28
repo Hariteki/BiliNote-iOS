@@ -37,7 +37,7 @@ enum TranscriberCatalog {
 }
 
 /// 语义色调：状态徽记 / 进度 / 标签统一从这里取色。
-enum AuraTone {
+enum AuraTone: Equatable {
     case neutral
     case accent
     case success

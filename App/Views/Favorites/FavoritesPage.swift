@@ -3,12 +3,15 @@ import SwiftUI
 struct FavoritesPage: View {
     @Binding var tab: AppTab
     let processed: Set<String>
+    let jobs: [NoteJob]
     let enqueue: ([String]) -> Void
     @State private var model: FavoriteFolders
 
-    init(tab: Binding<AppTab>, processed: Set<String>, api: BiliApi = .shared, enqueue: @escaping ([String]) -> Void) {
+    init(tab: Binding<AppTab>, processed: Set<String>, jobs: [NoteJob] = [],
+         api: BiliApi = .shared, enqueue: @escaping ([String]) -> Void) {
         _tab = tab
         self.processed = processed
+        self.jobs = jobs
         self.enqueue = enqueue
         _model = State(initialValue: FavoriteFolders(api: api))
     }
@@ -111,7 +114,7 @@ struct FavoritesPage: View {
         .scrollContentBackground(.hidden)
         .tint(Aura.accentText)
         .navigationDestination(item: $openedFolder) { folder in
-            FavoriteVideosPage(folder: folder, processed: processed, enqueue: enqueue)
+            FavoriteVideosPage(folder: folder, processed: processed, jobs: jobs, enqueue: enqueue)
         }
         .overlay {
             if folders.isEmpty && model.error == nil {
@@ -228,17 +231,28 @@ struct FavoriteCover: View {
     }
 }
 
+/// 内联失败重试卡：警告图标 + 说明 + 次按钮（收藏夹列表 / 视频列表共用 Aura 样式）。
 struct FavoriteRetry: View {
     let message: String
     let retry: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Label(message, systemImage: "exclamationmark.triangle")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
+        HStack(alignment: .center, spacing: 10) {
+            Image(systemName: "exclamationmark.triangle.fill")
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(Aura.warnText)
+            Text(message)
+                .font(.system(size: 13))
+                .foregroundStyle(Aura.ink2)
+                .lineLimit(2)
+                .multilineTextAlignment(.leading)
+            Spacer(minLength: 4)
             Button("重试", systemImage: "arrow.clockwise", action: retry)
-                .buttonStyle(.borderless)
+                .buttonStyle(AuraSoftButtonStyle(small: true))
         }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .auraSoft(radius: AuraRadius.control)
     }
 }
