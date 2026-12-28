@@ -1,37 +1,49 @@
 # BiliNote for iPhone
 
-**B 站视频转笔记。** 输入视频链接、BV 号或 av 号，或从自己的收藏夹选择视频，即可生成带目录、公式、原片截图和原文的 Markdown 笔记，还能基于笔记继续追问。
+**把 B 站视频变成一篇 Markdown 笔记。**
 
-BiliNote 是非官方哔哩哔哩客户端，应用使用自备模型密钥（BYOK），支持 iOS 26 及以上。
+粘贴视频链接、BV 号或 av 号，或者从收藏夹挑几个视频，应用会读取字幕（没有字幕就先把语音转成文字），再交给你配置的 AI 模型，整理成一份结构清晰的笔记——带目录、公式、表格、原片截图和字幕原文，还能基于笔记继续提问。
 
-## 使用
+BiliNote（显示名「哔哩笔记」）是非官方哔哩哔哩客户端，使用自备的 AI 模型密钥，支持 iOS 26 及以上。
 
-1. 首次启动可通过设置向导配置模型服务。支持兼容 OpenAI Chat Completions 的地址，连接测试和视觉检测会请求所选服务，可能产生费用。
-2. 在“生成”中粘贴视频，按需设置风格、跳转链接和原片截图，点“开始生成”后入队即开始处理，也可以暂停单个任务。
-3. 在“笔记”中查看笔记、目录和原文，或基于笔记追问。分享和复制 Markdown 时，已生成的原片截图以内嵌图片保存。
-4. 在“收藏”中用哔哩哔哩客户端扫码登录，或使用官方页面完成密码、短信及验证操作。公开视频可先尝试不登录。
+## 界面预览
 
-在 iPhone 主屏幕上添加“最近进度”小组件，可以查看最后一次记录的任务进度和时间。连续后台处理期间，系统实时活动会展示本批任务进度。
+| 生成 | 笔记 | 笔记详情 |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/generate.jpg" width="240" alt="生成"> | <img src="docs/screenshots/notes.jpg" width="240" alt="笔记"> | <img src="docs/screenshots/note.jpg" width="240" alt="笔记详情"> |
+| **多选管理** | **收藏夹批量生成** | **设置** |
+| <img src="docs/screenshots/selection.jpg" width="240" alt="多选管理"> | <img src="docs/screenshots/favorites.jpg" width="240" alt="收藏夹"> | <img src="docs/screenshots/settings.jpg" width="240" alt="设置"> |
 
-## 数据与服务
+<sub>截图来自 iPhone 模拟器，页面内容为示例数据。</sub>
 
-- 优先读取字幕。无字幕时默认将音频交给必剪，也可选择 Groq、OpenAI 兼容服务或下载约 228 MiB 的 SenseVoice 本地模型。无语音内容时自动尝试画面识别。
-- 本地转写只在设备上处理语音。生成与问答会把需要的视频信息、文本、画面或上下文交给你配置的模型服务。请确认内容使用权限，并核对模型输出。
-- 密钥和哔哩哔哩凭据保存在系统钥匙串中。不同服务地址分别保存密钥。优先使用 HTTPS，局域网明文 HTTP 端点只适合可信网络。
-- 删除任务会删除其笔记、原文、问答和媒体。清理缓存只移除可再生成的封面缩略图。
+## 主要功能
 
-## 构建
+- **视频转笔记**：支持视频链接、BV 号、av 号、分 P 视频与分享短链。
+- **多种转写方式**：有字幕优先用字幕；没有字幕可选必剪、Groq、OpenAI 兼容服务，或下载本地模型离线转写。
+- **自选 AI 模型**：支持任何兼容 OpenAI Chat Completions 的服务，如 DeepSeek、OpenAI 或本地部署的模型。
+- **舒服的阅读体验**：目录跳转、公式、表格、代码块、原片截图，支持跨段选择复制与导出 Markdown。
+- **收藏夹批量生成**：扫码登录 B 站后勾选收藏视频，一次排队生成多篇笔记。
+- **后台继续处理**：支持系统后台任务、灵动岛进度和桌面小组件，切到后台也能继续处理队列。
+- **隐私优先**：API Key 与 B 站登录凭据只保存在系统钥匙串，本地转写全程在设备上完成。
 
-应用使用 Swift 6、SwiftUI、iOS 26 及以上版本。构建需要包含 iOS 27 SDK 的 Xcode 及 XcodeGen。首次从源码检出后，在仓库根目录执行以下命令。
+## 数据与隐私
+
+- 生成笔记与问答时，所需的视频信息、字幕、画面会发送给你自己配置的模型服务。
+- 本地转写只在设备上处理语音，不会上传音频。
+- 密钥与登录凭据保存在系统钥匙串中；删除任务会一并删除对应的笔记、原文和媒体。
+
+## 从源码运行
+
+需要 macOS 上的 Xcode（含 iOS 27 SDK）与 XcodeGen。首次克隆后，在仓库根目录执行：
 
 ```sh
-./scripts/fetch-test-resources.sh
+./scripts/fetch-test-resources.sh   # 下载语音引擎与测试模型（约 300 MB）
 xcodegen generate
 open BiliNote.xcodeproj
 ```
 
-选择 BiliNote 方案和 iPhone 模拟器。运行应用用 ⌘R，运行测试用 ⌘U。真机调试时在主应用和 Widget 的 Signing & Capabilities 中配置同一开发团队和可用的 Bundle ID。为两个目标启用相同的 App Group 和钥匙串共享组。若需更换 Bundle ID，应同步更新 project.yml 中的共享组、后台任务和下载会话标识符。
+选择 **BiliNote** 方案和 iPhone 模拟器，按 ⌘R 运行、⌘U 运行测试。依赖已内置，也可以直接打开 `BiliNote-Offline.xcodeproj`。
 
-工程由 [project.yml](project.yml) 生成。增删源文件或修改工程设置后重新执行 `xcodegen generate`。测试模型只进入测试包，常规应用包包含转写引擎与 VAD。测试中公开元数据检查需要网络，模型、问答、云转写和收藏夹的自动化用例无需个人账号或付费密钥。
+真机调试时，请在主应用与小组件的 Signing & Capabilities 中选择自己的开发团队，并按需修改 Bundle ID 与 App Group。
 
-[开发方案与验收边界](docs/iOS开发方案.md) · [上游 MIT 声明](LICENSE)
+目前应用处于小范围内测阶段，暂未上架 App Store。更多实现细节见 [开发方案](docs/iOS开发方案.md)，第三方组件与许可见 [LICENSE](LICENSE) 与 [OfflinePackages/README.md](OfflinePackages/README.md)。
