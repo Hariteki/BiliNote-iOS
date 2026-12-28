@@ -5,6 +5,7 @@ import UIKit
 /// 圆角卡片（引用 / 代码 / 公式 / 提示条）的绘制参数：TextKit 的 NSTextTableBlock 只能画直角底色，
 /// 由自定义 NSLayoutManager 在文字下方补画圆角底板与描边。
 let auraCardAttribute = NSAttributedString.Key("AuraCardBackground")
+let auraTableAttribute = NSAttributedString.Key("AuraTableBackground")
 
 final class AuraCardStyle: NSObject {
     let background: UIColor
@@ -22,30 +23,84 @@ final class AuraCardStyle: NSObject {
     }
 }
 
+/// 真实表格（多行多列 NSTextTable）的圆角裁剪参数：TextKit 只能画直角表格，
+/// 由 AuraCardLayoutManager 把表格绘制裁剪到圆角外框内并补画圆角描边。
+final class AuraTableStyle: NSObject {
+    let radius: CGFloat
+    let border: UIColor
+    let padH: CGFloat
+    let padV: CGFloat
+    var range: NSRange
+
+    init(radius: CGFloat, border: UIColor, padH: CGFloat, padV: CGFloat, range: NSRange) {
+        self.radius = radius
+        self.border = border
+        self.padH = padH
+        self.padV = padV
+        self.range = range
+    }
+}
+
 private final class AuraCardLayoutManager: NSLayoutManager {
     override func drawBackground(forGlyphRange glyphsToShow: NSRange, at origin: CGPoint) {
-        super.drawBackground(forGlyphRange: glyphsToShow, at: origin)
         guard let storage = textStorage, let container = textContainers.first else { return }
+        let tables = activeTables(in: storage, container: container, origin: origin, visible: glyphsToShow)
+        if tables.isEmpty || UIGraphicsGetCurrentContext() == nil {
+            super.drawBackground(forGlyphRange: glyphsToShow, at: origin)
+        } else if let context = UIGraphicsGetCurrentContext() {
+            // 第一遍：绘制表格以外的背景（行内代码底色等），用 even-odd 裁掉表格区域
+            let outside = CGMutablePath()
+            outside.addRect(context.boundingBoxOfClipPath)
+            for table in tables {
+                let expanded = table.rect.insetBy(dx: -1, dy: -1)
+                outside.addPath(UIBezierPath(roundedRect: expanded, cornerRadius: table.style.radius).cgPath)
+            }
+            context.saveGState()
+            context.addPath(outside)
+            context.clip(using: .evenOdd)
+            super.drawBackground(forGlyphRange: glyphsToShow, at: origin)
+            context.restoreGState()
+
+            // 第二遍：表格自身底色 / 斑马纹 / 单元格网格，裁剪到圆角外框内
+            for table in tables {
+                let path = UIBezierPath(roundedRect: table.rect, cornerRadius: table.style.radius)
+                context.saveGState()
+                context.addPath(path.cgPath)
+                context.clip()
+                super.drawBackground(forGlyphRange: table.glyphRange, at: origin)
+                context.restoreGState()
+
+                let stroke = UIBezierPath(roundedRect: table.rect.insetBy(dx: 0.5, dy: 0.5),
+                                          cornerRadius: max(0, table.style.radius - 0.5))
+                stroke.lineWidth = 1
+                table.style.border.setStroke()
+                stroke.stroke()
+            }
+        }
+
+        // 圆角卡片底板（引用 / 代码 / 公式 / 无声提示）
         let characterRange = self.characterRange(forGlyphRange: glyphsToShow, actualGlyphRange: nil)
         guard characterRange.length > 0, characterRange.location < storage.length else { return }
-        var seen = Set<Int>()
         let source = storage.string as NSString
+        var seen = Set<Int>()
         storage.enumerateAttribute(auraCardAttribute, in: characterRange) { value, range, _ in
             guard value is AuraCardStyle else { return }
-            // 卡片属性覆盖整个段落（含标签/多行/行内混排）；按段落范围取底板，避免被属性 run 切碎
             let paragraph = source.paragraphRange(for: NSRange(location: range.location, length: 0))
             guard let card = storage.attribute(auraCardAttribute, at: paragraph.location,
                                                effectiveRange: nil) as? AuraCardStyle,
                   seen.insert(paragraph.location).inserted else { return }
             let glyphRange = self.glyphRange(forCharacterRange: paragraph, actualCharacterRange: nil)
-            // 逐行片段求并集：代码块用 U+2028 分段，boundingRect 只覆盖首行
+            // 逐行 usedRect 求并集：贴合文字实际占位，视觉上下留白对称
             var union = CGRect.null
-            self.enumerateLineFragments(forGlyphRange: glyphRange) { fragment, _, _, _, _ in
-                union = union.union(fragment)
+            self.enumerateLineFragments(forGlyphRange: glyphRange) { _, usedRect, _, _, _ in
+                union = union.union(usedRect)
             }
             let width = container.size.width
             guard width > 0, !union.isNull, union.height > 0 else { return }
-            let rect = CGRect(x: origin.x, y: origin.y + union.minY - card.padV,
+            // 中文字形在 usedRect 中偏上（下方留出西文下伸部空间），底板整体上移半个差值让上下留白对称
+            let textSize = cardTextFontSize(in: storage, paragraph: paragraph)
+            let opticalShift = textSize * 0.176
+            let rect = CGRect(x: origin.x, y: origin.y + union.minY - card.padV - opticalShift,
                               width: width, height: union.height + card.padV * 2)
             let fill = UIBezierPath(roundedRect: rect, cornerRadius: card.radius)
             card.background.setFill()
@@ -58,6 +113,56 @@ private final class AuraCardLayoutManager: NSLayoutManager {
                 stroke.stroke()
             }
         }
+    }
+
+    /// 卡片段落里可见文本（排除附件占位、换行与行分隔符）的最大字号；纯公式/纯图片卡片返回 0。
+    private func cardTextFontSize(in storage: NSTextStorage, paragraph: NSRange) -> CGFloat {
+        let ns = storage.string as NSString
+        var largest: CGFloat = 0
+        let end = min(NSMaxRange(paragraph), ns.length)
+        var index = paragraph.location
+        while index < end {
+            let code = ns.character(at: index)
+            if code != 0x0A, code != 0x2028, code != 0xFFFC, code != 0x09, code != 0x20 {
+                if let font = storage.attribute(.font, at: index, effectiveRange: nil) as? UIFont {
+                    largest = max(largest, font.pointSize)
+                }
+            }
+            index += 1
+        }
+        return largest
+    }
+
+    private struct ActiveTable {
+        let style: AuraTableStyle
+        let glyphRange: NSRange
+        let rect: CGRect
+    }
+
+    private func activeTables(in storage: NSTextStorage, container: NSTextContainer,
+                              origin: CGPoint, visible: NSRange) -> [ActiveTable] {
+        var styles: [AuraTableStyle] = []
+        var seen = Set<ObjectIdentifier>()
+        storage.enumerateAttribute(auraTableAttribute, in: NSRange(location: 0, length: storage.length)) { value, _, _ in
+            guard let style = value as? AuraTableStyle else { return }
+            if seen.insert(ObjectIdentifier(style)).inserted { styles.append(style) }
+        }
+        var result: [ActiveTable] = []
+        for style in styles {
+            let range = style.range
+            guard range.length > 0, range.location >= 0, NSMaxRange(range) <= storage.length else { continue }
+            let glyphRange = self.glyphRange(forCharacterRange: range, actualCharacterRange: nil)
+            guard NSIntersectionRange(glyphRange, visible).length > 0 else { continue }
+            var union = CGRect.null
+            self.enumerateLineFragments(forGlyphRange: glyphRange) { fragment, _, _, _, _ in
+                union = union.union(fragment)
+            }
+            guard !union.isNull, union.height > 0, container.size.width > 0 else { continue }
+            let rect = CGRect(x: origin.x, y: origin.y + union.minY - style.padV,
+                              width: container.size.width, height: union.height + style.padV * 2)
+            result.append(ActiveTable(style: style, glyphRange: glyphRange, rect: rect))
+        }
+        return result
     }
 }
 
@@ -553,12 +658,32 @@ enum NoteReaderBuilder {
         var table: NSTextTable?
         var currentTableID: Int?
         var tableColumns = 0
+        var tableMark: AuraTableStyle?
+        let tablePadH: CGFloat
+        let tablePadV: CGFloat
+        if #available(iOS 27.0, *) {
+            tablePadH = 12
+            tablePadV = 8
+        } else {
+            tablePadH = 10
+            tablePadV = 10
+        }
+        func finalizeTable() {
+            guard let mark = tableMark else { return }
+            let end = output.length
+            let range = NSRange(location: mark.range.location, length: end - mark.range.location)
+            tableMark = nil
+            guard range.length > 0 else { return }
+            mark.range = range
+            output.addAttribute(auraTableAttribute, value: mark, range: range)
+        }
 
         for block in blocks {
             if case .table(let columns, let alignments, let isHeader, let row, let column, let tableID) = block.kind {
                 let isNewTable = table == nil || currentTableID != tableID || tableColumns != columns
                 var before: CGFloat = 0
                 if isNewTable {
+                    finalizeTable()
                     let prevBacked = previous?.isTableBacked ?? input.noAudio
                     var desired = previous.map { Self.gap(from: $0, to: block.kind) } ?? 16
                     if case .table = previous, prevBacked { desired = 16 }
@@ -576,6 +701,9 @@ enum NoteReaderBuilder {
                     table = created
                     currentTableID = tableID
                     tableColumns = columns
+                    tableMark = AuraTableStyle(radius: AuraRadius.small, border: palette.lineStrong,
+                                               padH: tablePadH, padV: tablePadV,
+                                               range: NSRange(location: output.length, length: 0))
                 }
                 guard let table else { continue }
                 appendTableCell(to: output, pieces: block.pieces, table: table, alignments: alignments,
@@ -584,6 +712,7 @@ enum NoteReaderBuilder {
                 previous = block.kind
                 continue
             }
+            finalizeTable()
             table = nil
             currentTableID = nil
 
@@ -694,6 +823,7 @@ enum NoteReaderBuilder {
             }
             previous = block.kind
         }
+        finalizeTable()
     }
 
     @MainActor

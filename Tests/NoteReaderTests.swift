@@ -118,6 +118,9 @@ final class NoteReaderTests: XCTestCase {
 
         // 表格单元格：NSTextTableBlock + 右对齐列
         let cell = ns.range(of: "4.2 m")
+        let tableMark = content.attributed.attribute(auraTableAttribute, at: cell.location,
+                                                      effectiveRange: nil) as? AuraTableStyle
+        XCTAssertNotNil(tableMark)
         let cellStyle = content.attributed.attribute(.paragraphStyle, at: cell.location,
                                                       effectiveRange: nil) as? NSParagraphStyle
         XCTAssertTrue(cellStyle?.textBlocks.first is NSTextTableBlock)
