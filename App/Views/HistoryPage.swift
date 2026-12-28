@@ -337,6 +337,7 @@ struct SavedNote: View {
     @State private var text: String?
     @State private var speech: NotePipeline.Speech?
     @State private var problem: String?
+    @State private var reloads = 0
 
     var body: some View {
         Group {
@@ -350,14 +351,15 @@ struct SavedNote: View {
                              dismiss()
                          })
             } else if let problem {
-                ContentUnavailableView("笔记读取失败", systemImage: "doc.badge.ellipsis", description: Text(problem))
-                    .auraPageBackground()
+                loadFailure(problem)
             } else {
-                ProgressView("正在打开笔记")
-                    .auraPageBackground()
+                NoteLoadingView(job: job)
             }
         }
-        .task(id: job.id) {
+        .navigationTitle("视频笔记")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbarBackground(.hidden, for: .navigationBar)
+        .task(id: "\(job.id.uuidString)-\(reloads)") {
             do {
                 guard job.info != nil else { throw BiliError.decode("缺少原片信息") }
                 let dir = job.directory
@@ -369,5 +371,20 @@ struct SavedNote: View {
                 (text, speech) = result
             } catch { problem = error.localizedDescription }
         }
+    }
+
+    private func loadFailure(_ message: String) -> some View {
+        VStack(spacing: 0) {
+            AuraEmptyArt(symbol: "exclamationmark.triangle", title: "笔记读取失败", caption: message)
+            Button("重试", systemImage: "arrow.clockwise") {
+                problem = nil
+                reloads += 1
+            }
+            .buttonStyle(AuraPrimaryButtonStyle())
+            .frame(maxWidth: 200)
+        }
+        .padding(.horizontal, AuraSpace.page)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .auraPageBackground()
     }
 }

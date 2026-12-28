@@ -3,7 +3,7 @@ import XCTest
 @testable import BiliNote
 
 /// 用独立窗口和临时任务生成对照图，不读取用户的历史或登录信息。
-/// 7 个页面 × 浅色 / 深色 / 超大字 = 21 张；启动时关闭动画与循环效果，保证截图为确定帧。
+/// 8 个页面 × 浅色 / 深色 / 超大字 = 24 张；启动时关闭动画与循环效果，保证截图为确定帧。
 @MainActor
 final class ScreenTests: XCTestCase {
     func testNotesAndSettingsAppearances() async throws {
@@ -87,6 +87,7 @@ final class ScreenTests: XCTestCase {
             ("favorites", AnyView(FavoritesPage(tab: .constant(.favorites), processed: [],
                                                  api: BiliApi(cookies: CookieStore(temporary: [:]))) { _ in })),
             ("favvideos", AnyView(NavigationStack { favPage })),
+            ("noteloading", AnyView(NavigationStack { NoteLoadingView(job: Self.loadingSample) })),
             ("create", AnyView(CreatePage(tab: .constant(.create), configure: {}, openNote: { _ in }))),
         ]
         for (name, page) in pages {
@@ -117,4 +118,10 @@ final class ScreenTests: XCTestCase {
     nonisolated private static let video = VideoInfo(bvid: "BV1GJ411x7h7", aid: 1, cid: 2,
         title: "观察海岸线上的潮汐变化", desc: "", owner: "自然观察课", cover: "", duration: 485,
         tname: "科普", webpageUrl: "https://www.bilibili.com/video/av1")
+
+    private static var loadingSample: NoteJob {
+        var job = NoteJob(input: "https://www.bilibili.com/video/BV1GJ411x7h7", options: NoteOptions())
+        job.info = video
+        return job
+    }
 }

@@ -71,6 +71,7 @@
 		B2A315371B26B0878F57EEC2 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 2F330F8F1275EF4CC3FAFD93 /* Assets.xcassets */; };
 		B54C93F0F12E237A7985190A /* ASRAudio.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B199CA3FAE076EAE921BB5F /* ASRAudio.swift */; };
 		B9FD86968FCB6A516436AA6D /* TestResources in Resources */ = {isa = PBXBuildFile; fileRef = EE7F83C43275AC399A2E7A87 /* TestResources */; };
+		BA499427E304DD13399F9491 /* NoteLoadingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A642F13B47EF1EC79432D99 /* NoteLoadingView.swift */; };
 		BB652FF5E641933F0A67FBF9 /* SettingsPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6EBF3F8943C0399382351D78 /* SettingsPage.swift */; };
 		C278485331C090D4264AC211 /* LLMTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 65570CD9052E87DB5A6F0FAE /* LLMTests.swift */; };
 		C8D8641D19325463274AF50D /* NoteDocumentTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F098F6C8395813009BBF1010 /* NoteDocumentTests.swift */; };
@@ -186,6 +187,7 @@
 		84313864A671A35981838D28 /* WavReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WavReader.swift; sourceTree = "<group>"; };
 		84B76A1E30788B6477189804 /* BiliModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BiliModels.swift; sourceTree = "<group>"; };
 		8641B3E9B123E488CABAB786 /* ScreenTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenTests.swift; sourceTree = "<group>"; };
+		8A642F13B47EF1EC79432D99 /* NoteLoadingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteLoadingView.swift; sourceTree = "<group>"; };
 		8B2F01F393D6A12AE6CF3286 /* SherpaSmokeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SherpaSmokeTests.swift; sourceTree = "<group>"; };
 		8E0B8EEF552C7BC6C5E26FA1 /* swift-markdown-ui */ = {isa = PBXFileReference; lastKnownFileType = folder; name = "swift-markdown-ui"; path = "OfflinePackages/swift-markdown-ui"; sourceTree = SOURCE_ROOT; };
 		92B60CA2C3D1AA6393E4FF68 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
@@ -429,6 +431,7 @@
 				06F2153ECDD3980764B13E14 /* NoteChat.swift */,
 				65B0C462116C208AD0BB23AC /* NoteDocument.swift */,
 				EC8D3433E6EB602D4A8C8B43 /* NoteGallery.swift */,
+				8A642F13B47EF1EC79432D99 /* NoteLoadingView.swift */,
 				6781CEF2AA1C8A2002015329 /* NoteMarkdown.swift */,
 				1167CB792FB3726A891FBCCD /* NotePage.swift */,
 				1CDFD48739275B7F10CC1B02 /* NoteReader.swift */,
@@ -748,6 +751,7 @@
 				9EC7DC24ABFF24D8FD0827A8 /* NoteChat.swift in Sources */,
 				996D4E1835B93E63079FDB50 /* NoteDocument.swift in Sources */,
 				7E0C0B98ACAEF538CA5C1DF6 /* NoteGallery.swift in Sources */,
+				BA499427E304DD13399F9491 /* NoteLoadingView.swift in Sources */,
 				2EF38DC6074501589F5B263B /* NoteMarkdown.swift in Sources */,
 				1ED605D5FF30A73AB4BEE0E3 /* NotePage.swift in Sources */,
 				23A59D84C36CEA77298AE3FC /* NotePipeline.swift in Sources */,
