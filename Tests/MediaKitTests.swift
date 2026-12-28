@@ -1,5 +1,6 @@
 import AVFoundation
 import ImageIO
+import Synchronization
 import XCTest
 @testable import BiliNote
 
@@ -58,7 +59,10 @@ final class MediaKitTests: XCTestCase {
         XCTAssertEqual(try brightness(last, x: 80, y: 48), 120, accuracy: 16)
 
         let m4a = dir.appendingPathComponent("audio/track.m4a")
-        try await MediaKit.extractAudio(from: merged, to: m4a)
+        let progress = Mutex<[Double]>([])
+        try await MediaKit.extractAudio(from: merged, to: m4a) { value in
+            progress.withLock { $0.append(value) }
+        }
         let audio = AVURLAsset(url: m4a)
         let audioDuration = try await audio.load(.duration)
         let tracks = try await audio.loadTracks(withMediaType: .audio)
@@ -66,6 +70,10 @@ final class MediaKitTests: XCTestCase {
         XCTAssertEqual(audioDuration.seconds, 4, accuracy: 0.15)
         XCTAssertEqual(tracks.count, 1)
         XCTAssertTrue(videos.isEmpty)
+        let reported = progress.withLock { $0 }
+        XCTAssertFalse(reported.isEmpty, "提取音轨期间应持续回报进度")
+        XCTAssertTrue(reported.allSatisfy { (0...1).contains($0) })
+        XCTAssertEqual(reported.last ?? 0, 1, accuracy: 0.0001)
 
         // 失败分段不能破坏前一次已落盘的结果。
         let original = try Data(contentsOf: merged)

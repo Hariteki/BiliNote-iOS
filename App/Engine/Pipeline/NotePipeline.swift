@@ -70,7 +70,7 @@ struct NotePipeline: Sendable {
             if !FileManager.default.fileExists(atPath: audio.path) {
                 if FileManager.default.fileExists(atPath: video.path) {
                     await report(.downloading, 0.22, "正在提取音轨", nil)
-                    do { try await MediaKit.extractAudio(from: video, to: audio) }
+                    do { try await MediaKit.extractAudio(from: video, to: audio, progress: tick(.downloading, "正在提取音轨", 0.22, 0.3)) }
                     catch MediaKitError.noAudioTrack { return Speech(noAudio: true) }
                     catch { try Task.checkCancellation() }
                 }

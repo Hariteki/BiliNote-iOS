@@ -29,7 +29,8 @@ enum MediaKitError: LocalizedError {
 
 enum MediaKit {
     /// 仅导出第一条音轨。无音轨与文件损坏分开处理，前者可以继续走画面识别。
-    static func extractAudio(from video: URL, to output: URL) async throws {
+    static func extractAudio(from video: URL, to output: URL,
+                             progress: (@Sendable (Double) -> Void)? = nil) async throws {
         try Task.checkCancellation()
         let asset = AVURLAsset(url: video)
         guard let source = try await asset.loadTracks(withMediaType: .audio).first else {
@@ -50,7 +51,7 @@ enum MediaKit {
             do {
                 try await staged(output, as: .m4a) { temporary in
                     try await MediaTranscoder.copyCompressed(asset: audio, video: nil, audio: track,
-                                                             to: temporary, as: .m4a)
+                                                             to: temporary, as: .m4a, progress: progress)
                 }
                 return
             } catch is CancellationError {
@@ -60,7 +61,7 @@ enum MediaKit {
             }
         }
         try await staged(output, as: .m4a) { temporary in
-            try await MediaTranscoder.transcodeToAAC(asset: audio, audio: track, to: temporary)
+            try await MediaTranscoder.transcodeToAAC(asset: audio, audio: track, to: temporary, progress: progress)
         }
     }
 

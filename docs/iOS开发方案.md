@@ -217,3 +217,11 @@
 
 - 主色由「艳蓝→紫」改为「长春花蓝→靛紫→薰衣草紫」的莫兰迪渐变；语义色统一变成灰绿 / 蜂蜜 / 陶土红；深色模式沿用同一渐变与柔和文字色（`#ADB0E6` 淡紫罗兰、`#7DCAA6` / `#DFBB86` / `#E09690` 粉彩语义色）。
 - 设计文档 §4.1 色彩表（CSS 变量 / rgba 光晕 / mockup 色块）已同步；`ScreenTests` 15 张（浅 / 深 / 超大字）核对无破版。
+
+## 后台任务无法继续修复（2026-12-28）
+
+真机复现（23 分钟无字幕视频、本地 SenseVoice）：持续后台任务能正常保活下载与转写，但进度停在 22% 的「正在提取音轨」，约 40 秒后系统触发 expirationHandler，任务变为 PAUSED_BY_SYSTEM。原因与修复：
+
+- **提取音轨期间没有进度回报**：23 分钟音轨在真机上抽取约 65 秒，进度条长时间停在 22%，系统按「不报告进度的任务会过期」回收后台任务。`MediaTranscoder` 改为 `requestMediaDataWhenReady` + `copyNextSampleBuffer` 拉取循环并支持进度回调；`MediaKit.extractAudio` 与 `NotePipeline` 将提取进度映射到 22% → 30%，总进度与系统实时活动持续更新。
+- **后台任务标识符复用**：`BGContinuedProcessingTask` 约定每个作业使用唯一标识符（通配模式 `<bundle>.<context>.*`）。`ProcessGuard.submit` 改为每次提交动态注册并提交 `com.hariteki.bilinote.continuedProcessingTask.<随机后缀>`，不再复用固定 `.batch`。
+- 验证：同一视频在后台完成下载 → 音轨提取（约 66 秒，进度持续更新）→ 本地转写 → 抽帧并进入总结阶段，未被系统过期；后续失败为模型账户余额不足，与后台保活无关。新增媒体测试断言提取进度非空且到达 100%；模拟器 74 项单测全绿。

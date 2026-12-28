@@ -4,7 +4,8 @@ import UserNotifications
 
 @MainActor
 final class ProcessGuard: NSObject, UIApplicationDelegate {
-    private static let continuedID = "com.hariteki.bilinote.continuedProcessingTask.batch"
+    /// 持续后台任务的标识符必须按 `<bundle>.<context>.<唯一后缀>` 动态生成（Info.plist 用 `.*` 通配）。
+    private static let continuedPrefix = "com.hariteki.bilinote.continuedProcessingTask."
     private static let nightID = "com.hariteki.bilinote.nightRunner"
     private static var active: BGTask?
     /// 本批需要处理的任务（入口提交 + 运行中追加），用于计算灵动岛的总进度。
@@ -12,16 +13,11 @@ final class ProcessGuard: NSObject, UIApplicationDelegate {
     private static var lastSubtitle = ""
     private static var submitted = false
     private static var draining = false
-    private static var available = false
 
     func application(_ application: UIApplication,
                      didFinishLaunchingWithOptions options: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         #if !targetEnvironment(simulator)
-        let scheduler = BGTaskScheduler.shared
-        Self.available = scheduler.register(forTaskWithIdentifier: Self.continuedID, using: .main) { task in
-            MainActor.assumeIsolated { Self.handle(task) }
-        }
-        scheduler.register(forTaskWithIdentifier: Self.nightID, using: .main) { task in
+        BGTaskScheduler.shared.register(forTaskWithIdentifier: Self.nightID, using: .main) { task in
             MainActor.assumeIsolated { Self.handle(task) }
         }
         #endif
@@ -38,7 +34,7 @@ final class ProcessGuard: NSObject, UIApplicationDelegate {
     }
 
     private static func handle(_ task: BGTask) {
-        if task.identifier == continuedID { submitted = false }
+        if task.identifier.hasPrefix(continuedPrefix) { submitted = false }
         guard !draining else { task.setTaskCompleted(success: false); return }
         active = task
         lastSubtitle = ""
@@ -62,9 +58,14 @@ final class ProcessGuard: NSObject, UIApplicationDelegate {
         #if targetEnvironment(simulator)
         startDrain()
         #else
-        guard available else { throw BiliError.badInput("无法注册后台任务，请检查系统设置") }
+        // BGContinuedProcessingTask 要求每个作业使用唯一的任务标识符：提交前按通配模式动态注册。
+        let identifier = continuedPrefix + String(UUID().uuidString.prefix(8)).lowercased()
+        let registered = BGTaskScheduler.shared.register(forTaskWithIdentifier: identifier, using: .main) { task in
+            MainActor.assumeIsolated { Self.handle(task) }
+        }
+        guard registered else { throw BiliError.badInput("无法注册后台任务，请检查系统设置") }
         lastSubtitle = "总进度 0%"
-        let request = BGContinuedProcessingTaskRequest(identifier: continuedID, title: "哔哩笔记", subtitle: lastSubtitle)
+        let request = BGContinuedProcessingTaskRequest(identifier: identifier, title: "哔哩笔记", subtitle: lastSubtitle)
         request.strategy = immediate ? .fail : .queue
         submitted = true
         do {
