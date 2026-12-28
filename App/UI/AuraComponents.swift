@@ -763,24 +763,15 @@ struct AuraEmptyArt: View {
 // MARK: - 页内大标题 / 搜索胶囊
 
 struct AuraPageHeader: View {
-    let kicker: String?
     let title: String
     var trailing: AnyView? = nil
 
     var body: some View {
         HStack(alignment: .lastTextBaseline) {
-            VStack(alignment: .leading, spacing: 4) {
-                if let kicker {
-                    Text(kicker)
-                        .font(.system(size: 11, weight: .bold))
-                        .tracking(1.4)
-                        .foregroundStyle(Aura.accentText)
-                }
-                Text(title)
-                    .font(.system(size: 30, weight: .bold, design: .rounded))
-                    .foregroundStyle(Aura.ink)
-                    .accessibilityAddTraits(.isHeader)
-            }
+            Text(title)
+                .font(.system(size: 30, weight: .bold, design: .rounded))
+                .foregroundStyle(Aura.ink)
+                .accessibilityAddTraits(.isHeader)
             Spacer()
             if let trailing { trailing }
         }
@@ -790,6 +781,7 @@ struct AuraPageHeader: View {
 struct AuraSearchField: View {
     let placeholder: String
     @Binding var text: String
+    @FocusState private var focused: Bool
 
     var body: some View {
         HStack(spacing: 8) {
@@ -802,6 +794,9 @@ struct AuraSearchField: View {
                 .textFieldStyle(.plain)
                 .autocorrectionDisabled()
                 .textInputAutocapitalization(.never)
+                .focused($focused)
+                .submitLabel(.search)
+                .accessibilityIdentifier("search-field")
             if !text.isEmpty {
                 Button("清除搜索", systemImage: "xmark.circle.fill") { text = "" }
                     .labelStyle(.iconOnly)
@@ -811,10 +806,34 @@ struct AuraSearchField: View {
                     .contentShape(Rectangle())
                     .frame(width: 44, height: 44)       // 热区 44
             }
+            if focused {
+                // 点击输入框弹出键盘后显示，一键收起键盘（不改变搜索内容）
+                Button {
+                    focused = false
+                } label: {
+                    HStack(spacing: 4) {
+                        Image(systemName: "keyboard.chevron.compact.down")
+                            .font(.system(size: 12, weight: .semibold))
+                        Text("收起")
+                            .font(.system(size: 13, weight: .semibold))
+                    }
+                    .foregroundStyle(Aura.accentText)
+                    .padding(.horizontal, 10)
+                    .frame(height: 30)
+                    .background(Capsule().fill(Aura.accentTint))
+                    .contentShape(Rectangle())
+                    .frame(minHeight: 44)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("收起键盘")
+                .accessibilityIdentifier("dismiss-keyboard")
+                .transition(.opacity.combined(with: .scale(scale: 0.92)))
+            }
         }
         .padding(.horizontal, 12)
         .frame(minHeight: 44)
         .auraInset(radius: 999)
+        .animation(AuraStaticUI.enabled ? nil : .snappy(duration: 0.18), value: focused)
     }
 }
 

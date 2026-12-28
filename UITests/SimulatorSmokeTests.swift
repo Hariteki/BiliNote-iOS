@@ -161,6 +161,30 @@ final class SimulatorSmokeTests: XCTestCase {
         }
     }
 
+    @MainActor
+    func testSearchKeyboardDismiss() throws {
+        let app = XCUIApplication()
+        app.launchArguments += ["-AuraStaticUI"]
+        app.launch()
+        let later = app.buttons["稍后设置"]
+        if later.waitForExistence(timeout: 8) { later.tap() }
+        XCTAssertTrue(app.tabButton("笔记").waitForExistence(timeout: 10), "主界面 TabBar 未出现")
+        app.tapTab("笔记")
+
+        let field = app.descendants(matching: .any).matching(identifier: "search-field").firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 6), "找不到搜索输入框")
+        XCTAssertFalse(app.buttons["dismiss-keyboard"].exists, "未聚焦时不应显示收起键盘按钮")
+        field.tap()
+        let dismiss = app.buttons["dismiss-keyboard"].firstMatch
+        XCTAssertTrue(dismiss.waitForExistence(timeout: 5), "聚焦搜索框后应出现收起键盘按钮")
+        shot(app, "20-search-focused")
+        dismiss.tap()
+        let gone = NSPredicate(format: "exists == false")
+        expectation(for: gone, evaluatedWith: dismiss)
+        waitForExpectations(timeout: 4)
+        shot(app, "21-search-dismissed")
+    }
+
     private func shot(_ app: XCUIApplication, _ name: String) {
         let attachment = XCTAttachment(screenshot: app.screenshot())
         attachment.name = name

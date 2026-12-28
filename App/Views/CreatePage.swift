@@ -33,7 +33,7 @@ struct CreatePage: View {
         NavigationStack {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 20) {
-                    AuraPageHeader(kicker: "哔哩笔记", title: "生成")
+                    AuraPageHeader(title: "生成")
                     if let job = library.completedJob {
                         AuraCompletionBanner(job: job, onOpen: { openNote(job) },
                                              onClose: { library.clearCompleted() })

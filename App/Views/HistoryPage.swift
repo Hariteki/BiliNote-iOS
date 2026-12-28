@@ -35,7 +35,7 @@ struct NotesPage: View {
         NavigationStack {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 12) {
-                    AuraPageHeader(kicker: "哔哩笔记", title: "笔记", trailing: AnyView(headerActions))
+                    AuraPageHeader(title: "笔记", trailing: AnyView(headerActions))
                     if !inProgress.isEmpty { statusCapsule }
                     AuraSearchField(placeholder: "搜索标题、UP 主或视频编号", text: $search)
                     if all.isEmpty {
