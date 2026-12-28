@@ -40,6 +40,10 @@ struct FavoriteVideosPage: View {
         _selected = State(initialValue: selection)
     }
 
+    private var motion: Animation? {
+        reduceMotion || AuraStaticUI.enabled ? nil : .snappy(duration: 0.26)
+    }
+
     var body: some View {
         let visible = currentVisible()
         let eligible = Set(visible.filter { isSelectable($0) }.map(\.bvid))
@@ -47,7 +51,7 @@ struct FavoriteVideosPage: View {
             LazyVStack(alignment: .leading, spacing: 12) {
                 AuraSearchField(placeholder: "搜索已加载的视频或 UP 主", text: $query)
                 if !visible.isEmpty {
-                    summaryRow(visible)
+                    summaryRow(visible, eligible: eligible)
                 }
                 if visible.isEmpty {
                     emptyState
@@ -77,22 +81,15 @@ struct FavoriteVideosPage: View {
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
                     Toggle("仅看未处理", systemImage: "line.3.horizontal.decrease", isOn: $unprocessedOnly)
-                    Section("当前列表") {
-                        Button("全选未处理", systemImage: "checkmark.circle") { selected = eligible }
-                            .disabled(eligible.isEmpty)
-                        Button("反选", systemImage: "circle.lefthalf.filled") { selected = eligible.subtracting(selected) }
-                            .disabled(eligible.isEmpty)
-                        Button("清空选择", systemImage: "xmark.circle") { selected.removeAll() }
-                            .disabled(selected.isEmpty)
-                    }
                 } label: {
-                    Label("筛选与批量选择", systemImage: unprocessedOnly ? "line.3.horizontal.decrease.circle.fill" : "ellipsis.circle")
+                    Label("筛选", systemImage: unprocessedOnly ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease")
                 }
+                .accessibilityLabel("筛选")
                 .accessibilityIdentifier("favorites-menu")
             }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) { bottomBar(visible: visible, eligible: eligible) }
-        .animation(reduceMotion || AuraStaticUI.enabled ? nil : .snappy(duration: 0.24), value: selected.isEmpty)
+        .animation(motion, value: selected.isEmpty)
         .alert("每次最多加入 50 个视频", isPresented: $batchLimit) {
             Button("好", role: .cancel) {}
         } message: {
@@ -105,26 +102,40 @@ struct FavoriteVideosPage: View {
 
     // MARK: - 顶部统计 / 空态 / 分页
 
-    private func summaryRow(_ visible: [FavVideo]) -> some View {
-        HStack(spacing: 8) {
+    private func summaryRow(_ visible: [FavVideo], eligible: Set<String>) -> some View {
+        HStack(spacing: 6) {
             Text("\(visible.count) 个视频 · 已加载 \(model.videos.count) 个")
                 .font(.system(size: 12, weight: .medium))
                 .foregroundStyle(Aura.ink3)
+                .lineLimit(1)
+                .minimumScaleFactor(0.85)
             Spacer(minLength: 4)
             if unprocessedOnly {
                 Button {
-                    withAnimation(reduceMotion || AuraStaticUI.enabled ? nil : .snappy(duration: 0.2)) {
-                        unprocessedOnly = false
-                    }
+                    withAnimation(motion) { unprocessedOnly = false }
                 } label: {
                     AuraStatusChip(text: "仅看未处理", tone: .accent, symbol: "line.3.horizontal.decrease")
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("关闭仅看未处理筛选")
                 .accessibilityIdentifier("filter-chip")
+                .transition(.opacity.combined(with: .scale(scale: 0.9)))
             }
+            Button("全选") {
+                withAnimation(motion) { selected = eligible }
+            }
+            .buttonStyle(AuraPillButtonStyle(tone: .tint))
+            .disabled(eligible.isEmpty)
+            .accessibilityIdentifier("select-all-videos")
+            Button("反选") {
+                withAnimation(motion) { selected = eligible.subtracting(selected) }
+            }
+            .buttonStyle(AuraPillButtonStyle(tone: .tint))
+            .disabled(eligible.isEmpty)
+            .accessibilityIdentifier("invert-videos")
         }
         .padding(.horizontal, 2)
+        .animation(motion, value: unprocessedOnly)
     }
 
     @ViewBuilder private var emptyState: some View {
@@ -201,13 +212,17 @@ struct FavoriteVideosPage: View {
                     guard values.count <= 50 else { batchLimit = true; return }
                     guard !values.isEmpty else { return }
                     enqueue(values)
-                    selected.removeAll()
+                    withAnimation(motion) { selected.removeAll() }
                 } label: {
-                    Label("生成笔记（\(selected.count)）", systemImage: "sparkles")
+                    HStack(spacing: 6) {
+                        Image(systemName: "sparkles")
+                        Text("生成笔记（\(selected.count)）")
+                            .contentTransition(.numericText())
+                    }
                 }
                 .buttonStyle(AuraPrimaryButtonStyle())
                 .accessibilityIdentifier("generate-selected")
-                Button { selected.removeAll() } label: {
+                Button { withAnimation(motion) { selected.removeAll() } } label: {
                     Image(systemName: "xmark")
                         .font(.system(size: 17, weight: .semibold))
                 }
@@ -223,7 +238,7 @@ struct FavoriteVideosPage: View {
                                startPoint: .top, endPoint: .bottom)
                     .ignoresSafeArea(edges: .bottom)
             }
-            .transition(reduceMotion || AuraStaticUI.enabled ? .opacity : .move(edge: .bottom).combined(with: .opacity))
+            .transition(motion == nil ? .opacity : .move(edge: .bottom).combined(with: .opacity))
         }
     }
 
@@ -282,6 +297,7 @@ struct FavoriteVideosPage: View {
             if isSelected {
                 RoundedRectangle(cornerRadius: AuraRadius.row, style: .continuous)
                     .fill(Aura.accentText.opacity(0.08))
+                    .transition(.opacity)
             }
         }
         .auraSoft(radius: AuraRadius.row)
@@ -317,6 +333,7 @@ struct FavoriteVideosPage: View {
                 if selected {
                     RoundedRectangle(cornerRadius: 12, style: .continuous)
                         .strokeBorder(Aura.accentText, lineWidth: 1.5)
+                        .transition(.opacity)
                 }
             }
             .accessibilityHidden(true)
@@ -344,27 +361,41 @@ struct FavoriteVideosPage: View {
         } label: {
             ZStack {
                 if isSelected {
-                    Circle().fill(Aura.accentFill)
-                    Image(systemName: "checkmark")
-                        .font(.system(size: 11, weight: .bold))
-                        .foregroundStyle(.white)
+                    ZStack {
+                        Circle().fill(Aura.accentFill)
+                        Image(systemName: "checkmark")
+                            .font(.system(size: 11, weight: .bold))
+                            .foregroundStyle(.white)
+                    }
+                    .transition(.scale(scale: 0.55).combined(with: .opacity))
                 } else if !selectable, status?.tone == .success {
-                    Circle().fill(Aura.success.opacity(0.14))
-                    Circle().strokeBorder(Aura.successText.opacity(0.45), lineWidth: 1.2)
-                    Image(systemName: "checkmark")
-                        .font(.system(size: 10, weight: .bold))
-                        .foregroundStyle(Aura.successText)
+                    ZStack {
+                        Circle().fill(Aura.success.opacity(0.14))
+                        Circle().strokeBorder(Aura.successText.opacity(0.45), lineWidth: 1.2)
+                        Image(systemName: "checkmark")
+                            .font(.system(size: 10, weight: .bold))
+                            .foregroundStyle(Aura.successText)
+                    }
+                    .transition(.opacity)
                 } else if !selectable {
-                    Circle().fill(Aura.sunken.opacity(0.55))
-                    Circle().strokeBorder(Aura.lineStrong, lineWidth: 1.5)
+                    ZStack {
+                        Circle().fill(Aura.sunken.opacity(0.55))
+                        Circle().strokeBorder(Aura.lineStrong, lineWidth: 1.5)
+                    }
+                    .transition(.opacity)
                 } else {
-                    Circle().fill(Aura.surface)
-                    Circle().strokeBorder(Aura.ink3.opacity(0.65), lineWidth: 1.5)
+                    ZStack {
+                        Circle().fill(Aura.surface)
+                        Circle().strokeBorder(Aura.ink3.opacity(0.65), lineWidth: 1.5)
+                    }
+                    .transition(.opacity)
                 }
             }
             .frame(width: 22, height: 22)
             .frame(width: 44, height: 44)
             .contentShape(Rectangle())
+            .animation(motion, value: isSelected)
+            .animation(motion, value: selectable)
         }
         .buttonStyle(.plain)
         .disabled(!selectable)
@@ -389,7 +420,9 @@ struct FavoriteVideosPage: View {
 
     private func toggle(_ video: FavVideo, selectable: Bool) {
         guard selectable else { return }
-        if selected.contains(video.bvid) { selected.remove(video.bvid) } else { selected.insert(video.bvid) }
+        withAnimation(motion) {
+            if selected.contains(video.bvid) { selected.remove(video.bvid) } else { selected.insert(video.bvid) }
+        }
     }
 
     private func accessibilityText(for video: FavVideo, status: FavRowState?) -> String {

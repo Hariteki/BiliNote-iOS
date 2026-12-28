@@ -97,6 +97,63 @@ struct AuraSoftButtonStyle: ButtonStyle {
     }
 }
 
+/// 紧凑胶囊按钮（选择入口 / 全选 / 反选 / 删除所选 / 完成 共用）：
+/// 视觉高 32、胶囊底、13 Semibold；`tone` 区分主题浅底 / 主题渐变 / 危险浅底三种语义。
+enum AuraPillTone {
+    case tint
+    case filled
+    case danger
+}
+
+struct AuraPillButtonStyle: ButtonStyle {
+    var tone: AuraPillTone = .tint
+    @Environment(\.isEnabled) private var enabled
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.system(size: 13, weight: .semibold))
+            .foregroundStyle(foreground)
+            .lineLimit(1)
+            .fixedSize(horizontal: true, vertical: false)
+            .padding(.horizontal, 10)
+            .frame(minHeight: 32)
+            .background { background(pressed: configuration.isPressed) }
+            .contentShape(Capsule())
+            .opacity(enabled ? 1 : 0.38)
+            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.95 : 1)
+            .animation(reduceMotion ? nil : AuraMotion.press, value: configuration.isPressed)
+    }
+
+    private var foreground: Color {
+        switch tone {
+        case .tint: Aura.accentText
+        case .filled: .white
+        case .danger: Aura.dangerText
+        }
+    }
+
+    @ViewBuilder
+    private func background(pressed: Bool) -> some View {
+        switch tone {
+        case .tint:
+            Capsule().fill(Aura.accentTint)
+                .overlay(Capsule().strokeBorder(Aura.accentText.opacity(0.18), lineWidth: 1))
+                .opacity(pressed ? 0.8 : 1)
+        case .filled:
+            Capsule().fill(Aura.accentFill)
+                .overlay(Capsule().strokeBorder(LinearGradient(colors: [.white.opacity(0.35), .clear],
+                                                               startPoint: .top, endPoint: .bottom), lineWidth: 1))
+                .shadow(color: Aura.accentText.opacity(pressed ? 0.06 : 0.11), radius: 4, x: 0, y: 2)
+                .opacity(pressed ? 0.88 : 1)
+        case .danger:
+            Capsule().fill(Aura.danger.opacity(0.12))
+                .overlay(Capsule().strokeBorder(Aura.danger.opacity(0.24), lineWidth: 1))
+                .opacity(pressed ? 0.8 : 1)
+        }
+    }
+}
+
 struct AuraDangerButtonStyle: ButtonStyle {
     var expands = false
     @Environment(\.isEnabled) private var enabled

@@ -9,6 +9,7 @@ struct NotesPage: View {
     @State private var editing: Bool
     @State private var selected: Set<UUID>
     @State private var deletion = Set<UUID>()
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     init(tab: Binding<AppTab>, openedNote: Binding<NoteJob?>,
          editing: Bool = false, selected: Set<UUID> = []) {
@@ -84,10 +85,12 @@ struct NotesPage: View {
             .alert("删除 \(deletion.count) 条记录？", isPresented: Binding(
                 get: { !deletion.isEmpty }, set: { if !$0 { deletion = [] } }), presenting: deletion) { pending in
                 Button("删除", role: .destructive) {
-                    library.remove(pending)
-                    selected.subtract(pending)
-                    editing = false
-                    deletion = []
+                    withAnimation(motion) {
+                        library.remove(pending)
+                        selected.subtract(pending)
+                        editing = false
+                        deletion = []
+                    }
                 }
                 Button("取消", role: .cancel) {}
             } message: { _ in
@@ -96,74 +99,78 @@ struct NotesPage: View {
         }
     }
 
-    private enum PillTone { case tint, filled, danger }
-
-    /// 紧凑胶囊操作钮（视觉高 32，用于列表分组行内的选择 / 完成 / 删除所选）。
-    private func pill(_ title: String, symbol: String?, tone: PillTone, identifier: String? = nil,
-                      action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            HStack(spacing: 4) {
-                if let symbol {
-                    Image(systemName: symbol).font(.system(size: 11, weight: .semibold))
-                }
-                Text(title).font(.system(size: 13, weight: .semibold))
-            }
-            .foregroundStyle(tone == .filled ? Color.white : (tone == .danger ? Aura.dangerText : Aura.accentText))
-            .padding(.horizontal, 11)
-            .frame(height: 32)
-            .background {
-                switch tone {
-                case .tint:
-                    Capsule().fill(Aura.accentTint)
-                        .overlay(Capsule().strokeBorder(Aura.accentText.opacity(0.18), lineWidth: 1))
-                case .filled:
-                    Capsule().fill(Aura.accentFill)
-                        .overlay(Capsule().strokeBorder(LinearGradient(colors: [.white.opacity(0.35), .clear],
-                                                                       startPoint: .top, endPoint: .bottom), lineWidth: 1))
-                        .shadow(color: Aura.accentText.opacity(0.11), radius: 4, x: 0, y: 2)
-                case .danger:
-                    Capsule().fill(Aura.danger.opacity(0.12))
-                        .overlay(Capsule().strokeBorder(Aura.danger.opacity(0.24), lineWidth: 1))
-                }
-            }
-            .contentShape(Capsule())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(title)
-        .accessibilityIdentifier(identifier ?? title)
+    private var motion: Animation? {
+        reduceMotion || AuraStaticUI.enabled ? nil : .snappy(duration: 0.26)
     }
 
-    /// 首个日期分组行：平时是「今天 … 选择」，编辑态变成「选择要删除的笔记 / 已选 N 条 … 删除所选 + 完成」。
+    private var visibleIDs: Set<UUID> { Set(notes.map(\.id)) }
+
+    private func setEditing(_ on: Bool) {
+        withAnimation(motion) {
+            editing = on
+            if !on { selected.removeAll() }
+        }
+    }
+
+    private func toggleSelection(_ id: UUID) {
+        withAnimation(motion) {
+            if selected.contains(id) { selected.remove(id) } else { selected.insert(id) }
+        }
+    }
+
+    private func selectAllVisible() {
+        withAnimation(motion) { selected = visibleIDs }
+    }
+
+    private func invertVisible() {
+        withAnimation(motion) { selected = visibleIDs.subtracting(selected) }
+    }
+
+    /// 首个日期分组行：平时是「今天 … 选择」；编辑态变成「选择要删除的笔记 / 已选 N 条 … 全选 反选 删除所选 完成」。
     private func listHeader(_ title: String) -> some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 6) {
             if editing {
                 Text(selected.isEmpty ? "选择要删除的笔记" : "已选 \(selected.count) 条")
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(selected.isEmpty ? Aura.ink3 : Aura.accentText)
                     .contentTransition(.numericText())
-                Spacer(minLength: 8)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
+                Spacer(minLength: 4)
+                Button("全选") { selectAllVisible() }
+                    .buttonStyle(AuraPillButtonStyle(tone: .tint))
+                    .disabled(visibleIDs.isEmpty)
+                    .accessibilityIdentifier("select-all-notes")
+                Button("反选") { invertVisible() }
+                    .buttonStyle(AuraPillButtonStyle(tone: .tint))
+                    .disabled(visibleIDs.isEmpty)
+                    .accessibilityIdentifier("invert-notes")
                 if !selected.isEmpty {
-                    pill("删除所选", symbol: "trash", tone: .danger, identifier: "delete-selected") {
-                        deletion = selected
-                    }
+                    Button("删除", systemImage: "trash", role: .destructive) { deletion = selected }
+                        .buttonStyle(AuraPillButtonStyle(tone: .danger))
+                        .accessibilityLabel("删除所选")
+                        .accessibilityIdentifier("delete-selected")
+                        .transition(.opacity.combined(with: .scale(scale: 0.85)))
                 }
-                pill("完成", symbol: nil, tone: .filled, identifier: "finish-selection") {
-                    editing = false
-                    selected.removeAll()
-                }
+                Button("完成") { setEditing(false) }
+                    .buttonStyle(AuraPillButtonStyle(tone: .filled))
+                    .accessibilityIdentifier("finish-selection")
             } else {
                 Text(title)
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(Aura.ink3)
                 Spacer(minLength: 8)
-                pill("选择", symbol: "checkmark.circle", tone: .tint, identifier: "select-notes") {
-                    editing = true
-                }
+                Button("选择", systemImage: "checkmark.circle") { setEditing(true) }
+                    .buttonStyle(AuraPillButtonStyle(tone: .tint))
+                    .accessibilityIdentifier("select-notes")
+                    .transition(.opacity.combined(with: .scale(scale: 0.9)))
             }
         }
         .frame(minHeight: 32)
         .padding(.top, 2)
         .padding(.horizontal, 2)
+        .animation(motion, value: editing)
+        .animation(motion, value: selected.isEmpty)
     }
 
     private var statusCapsule: some View {
@@ -214,17 +221,20 @@ struct NotesPage: View {
         return HStack(spacing: 10) {
             if editing {
                 Button {
-                    if isSelected { selected.remove(job.id) } else { selected.insert(job.id) }
+                    toggleSelection(job.id)
                 } label: {
                     Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
                         .font(.system(size: 22, weight: .medium))
                         .foregroundStyle(isSelected ? Aura.accentText : Aura.ink3)
+                        .contentTransition(.symbolEffect(.replace))
                         .frame(width: 44, height: 44)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(isSelected ? "取消选择 \(job.title)" : "选择 \(job.title)")
                 .accessibilityAddTraits(isSelected ? [.isSelected] : [])
+                .transition(.asymmetric(insertion: .scale(scale: 0.6, anchor: .leading).combined(with: .opacity),
+                                        removal: .opacity.combined(with: .scale(scale: 0.6, anchor: .leading))))
             }
             NoteCard(job: job, showsChevron: !editing)
         }
@@ -235,12 +245,13 @@ struct NotesPage: View {
             if isSelected {
                 RoundedRectangle(cornerRadius: AuraRadius.row, style: .continuous)
                     .strokeBorder(Aura.accentText, lineWidth: 1.5)
+                    .transition(.opacity)
             }
         }
         .contentShape(RoundedRectangle(cornerRadius: AuraRadius.row, style: .continuous))
         .onTapGesture {
             if editing {
-                if isSelected { selected.remove(job.id) } else { selected.insert(job.id) }
+                toggleSelection(job.id)
             } else {
                 openedNote = job
             }
@@ -305,6 +316,7 @@ struct NoteCard: View {
                 Image(systemName: "chevron.right")
                     .font(.system(size: 11, weight: .semibold))
                     .foregroundStyle(Aura.ink3)
+                    .transition(.opacity.combined(with: .scale(scale: 0.6)))
             }
         }
     }

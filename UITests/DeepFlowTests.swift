@@ -41,9 +41,46 @@ final class DeepFlowTests: XCTestCase {
         while Date() < end, !loaded.exists { Thread.sleep(forTimeInterval: 0.5) }
         Thread.sleep(forTimeInterval: 1.5)
         shot(app, "deep-02-favorite-videos")
+        XCTAssertTrue(app.buttons["select-all-videos"].waitForExistence(timeout: 4), "收藏视频页缺少「全选」")
+        XCTAssertTrue(app.buttons["invert-videos"].exists, "收藏视频页缺少「反选」")
         XCTAssertTrue(app.navigationBars.buttons.element(boundBy: 0).exists, "收藏夹视频页应可返回")
         app.navigationBars.buttons.element(boundBy: 0).tap()
         XCTAssertTrue(app.navigationBars["收藏夹"].waitForExistence(timeout: 5), "未能返回收藏夹列表")
+    }
+
+    /// 笔记页选择模式：日期分组行的「选择」入口 + 全选 / 反选 / 完成（不真正删除）
+    @MainActor
+    func testNoteSelectionSelectAllInvert() throws {
+        let app = launch()
+        XCTAssertTrue(app.tabButton("笔记").waitForExistence(timeout: 10), "主界面未出现")
+        app.tapTab("笔记")
+        if app.staticTexts["还没有记录"].waitForExistence(timeout: 4) {
+            throw XCTSkip("没有历史笔记，跳过选择模式测试")
+        }
+        Thread.sleep(forTimeInterval: 1.0)
+        let select = app.buttons["select-notes"].firstMatch
+        XCTAssertTrue(select.waitForExistence(timeout: 6), "找不到日期分组行的「选择」入口")
+        select.tap()
+        let all = app.buttons["select-all-notes"].firstMatch
+        let invert = app.buttons["invert-notes"].firstMatch
+        let finish = app.buttons["finish-selection"].firstMatch
+        XCTAssertTrue(all.waitForExistence(timeout: 4), "编辑态缺少「全选」")
+        XCTAssertTrue(invert.exists, "编辑态缺少「反选」")
+        XCTAssertTrue(finish.exists, "编辑态缺少「完成」")
+        all.tap()
+        let delete = app.buttons["delete-selected"].firstMatch
+        XCTAssertTrue(delete.waitForExistence(timeout: 4), "全选后应出现「删除所选」")
+        let counter = app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH '已选 '")).firstMatch
+        XCTAssertTrue(counter.waitForExistence(timeout: 2), "全选后应显示已选计数")
+        shot(app, "deep-40-select-all")
+        invert.tap()
+        let gone = NSPredicate(format: "exists == false")
+        expectation(for: gone, evaluatedWith: delete)
+        waitForExpectations(timeout: 4)
+        XCTAssertTrue(app.staticTexts["选择要删除的笔记"].waitForExistence(timeout: 3), "反选后应清空选择")
+        shot(app, "deep-41-invert-cleared")
+        finish.tap()
+        XCTAssertTrue(select.waitForExistence(timeout: 4), "完成后应回到普通态")
     }
 
     /// 已有笔记：打开笔记 → 3 分段（笔记/原文/问答）+ 目录 → 一次真实大模型问答
