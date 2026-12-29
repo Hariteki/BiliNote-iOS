@@ -11,8 +11,8 @@ settings:
     IPHONEOS_DEPLOYMENT_TARGET: "26.0"
     # sherpa-onnx 是 C++ 静态库，Swift 目标不会自动链 libc++
     OTHER_LDFLAGS: ["-lc++"]
-    MARKETING_VERSION: "1.0.1"
-    CURRENT_PROJECT_VERSION: "2"
+    MARKETING_VERSION: "1.0.2"
+    CURRENT_PROJECT_VERSION: "3"
     CODE_SIGN_STYLE: Automatic
     BILINOTE_APP_GROUP: group.com.hariteki.bilinote
     BILINOTE_SHARED_KEYCHAIN: com.hariteki.bilinote.shared

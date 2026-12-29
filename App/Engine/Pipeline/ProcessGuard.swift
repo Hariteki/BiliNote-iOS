@@ -35,19 +35,41 @@ final class ProcessGuard: NSObject, UIApplicationDelegate {
 
     private static func handle(_ task: BGTask) {
         if task.identifier.hasPrefix(continuedPrefix) { submitted = false }
-        guard !draining else { task.setTaskCompleted(success: false); return }
+        // 已有任务在跑时不再叠加新的系统活动：把进度补满后以成功收尾
+        // （传 false 或让进度停在中间，系统会把活动留在灵动岛上显示失败并叠成计数）
+        guard !draining else {
+            if let continued = task as? BGContinuedProcessingTask {
+                continued.progress.totalUnitCount = 1000
+                continued.progress.completedUnitCount = 1000
+            }
+            task.setTaskCompleted(success: true)
+            return
+        }
         active = task
         lastSubtitle = ""
         if let continued = task as? BGContinuedProcessingTask {
             continued.progress.totalUnitCount = 1000
         }
         task.expirationHandler = {
-            Task { @MainActor in
-                await TaskEngine.shared.expire()
-                await scheduleNightIfNeeded()
-            }
+            finishExpiredTask()
         }
         startDrain()
+    }
+
+    /// 系统过期（用户取消 / 系统到期）回调。必须在回调里同步收尾系统任务：
+    /// 放到异步任务里再调 setTaskCompleted，系统会把实时活动留在灵动岛上显示「失败」且一直不消失。
+    private static func finishExpiredTask() {
+        if let continued = active as? BGContinuedProcessingTask {
+            continued.progress.completedUnitCount = 1000
+            continued.updateTitle("哔哩笔记", subtitle: "已暂停")
+        }
+        active?.setTaskCompleted(success: true)
+        active = nil
+        submitted = false
+        Task { @MainActor in
+            await TaskEngine.shared.expire()
+            await scheduleNightIfNeeded()
+        }
     }
 
     /// 由前台「开始」提交一次，队列内的任务复用这次系统执行机会。
@@ -111,12 +133,21 @@ final class ProcessGuard: NSObject, UIApplicationDelegate {
             let success = await TaskEngine.shared.drain { job in
                 await ProcessGuard.report(job)
             }
-            if success, let continued = active as? BGContinuedProcessingTask {
+            if let continued = active as? BGContinuedProcessingTask {
+                // 无论成功、失败还是系统过期：都必须先把进度推到 100% 收尾，再 setTaskCompleted(success: true)。
+                // 进度停在中间就结束，系统会把这条实时活动留在灵动岛上（紧凑样式：图标 + 计数），一直不消失并叠成「+N」。
                 continued.progress.completedUnitCount = 1000
-                continued.updateTitle("哔哩笔记", subtitle: "总进度 100%")
+                if success {
+                    continued.updateTitle("哔哩笔记", subtitle: "总进度 100%")
+                } else {
+                    // 任务失败：不用 success:false 收尾，系统活动按结束处理
+                    // 任务状态已由 TaskEngine 落盘（失败原因）
+                    continued.updateTitle("哔哩笔记", subtitle: "已结束")
+                }
             }
-            active?.setTaskCompleted(success: success)
+            active?.setTaskCompleted(success: true)
             active = nil
+            submitted = false
             draining = false
             await scheduleNightIfNeeded()
         }
