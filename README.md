@@ -46,4 +46,9 @@ open BiliNote.xcodeproj
 
 真机调试时，请在主应用与小组件的 Signing & Capabilities 中选择自己的开发团队，并按需修改 Bundle ID 与 App Group。
 
-目前应用处于小范围内测阶段，暂未上架 App Store。更多实现细节见 [开发方案](docs/iOS开发方案.md)，第三方组件与许可见 [LICENSE](LICENSE) 与 [OfflinePackages/README.md](OfflinePackages/README.md)。
+当前版本 1.0.2（构建 3），小范围内测，暂未上架 App Store。更多内容见：
+
+- [开发方案与验收记录](docs/iOS开发方案.md)
+- [自动化测试结果](验收/测试结果.md) · [界面预览](验收/界面预览.html)
+- [异常状态专项测试](docs/异常状态专项实机测试记录.md) · [后台任务专项测试](docs/后台留存与后台任务专项实机测试记录.md)
+- [第三方组件与许可](OfflinePackages/README.md) · [LICENSE](LICENSE)
