@@ -154,6 +154,57 @@ final class NoteDocumentTests: XCTestCase {
         XCTAssertNil(none.blocks.first?.heading)
     }
 
+    func testMixedHeadingSyntaxWithWindowsLineEndings() {
+        let markdown = """
+            > 来源链接：https://example.invalid/
+
+            总标题
+            ====
+
+            ## **章节 A** [原片](https://example.invalid)
+            正文
+
+            二级标题
+            ----
+
+            > ## 引用里的标题
+            - ## 列表里的标题
+
+            ## 章节 B
+            """
+        let doc = NoteDocument(markdown: markdown.replacingOccurrences(of: "\n", with: "\r\n"), directory: folder)
+        XCTAssertEqual(doc.outline.map(\.title), ["总标题", "章节 A 原片", "二级标题", "章节 B"])
+        XCTAssertEqual(doc.outline.map(\.level), [1, 2, 2, 2])
+        for item in doc.outline { XCTAssertEqual(doc.blocks[item.id].heading, item) }
+    }
+
+    func testLongerClosingFenceRestoresImagesAndPortableExport() async throws {
+        let dir = folder.appending(path: UUID().uuidString)
+        try FileManager.default.createDirectory(at: dir.appending(path: "images"), withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let bytes = Data([255, 216, 255, 217])
+        try bytes.write(to: dir.appending(path: "images/3.jpg"))
+        for mark in ["~", "`"] {
+            let opening = String(repeating: mark, count: 4)
+            let markdown = """
+                \(opening)swift
+                ## 不是标题
+                \(opening.dropLast())
+                ![代码示例](/local-img/2)
+                \(opening)\(mark)
+
+                ## 真标题
+                ![截图](/local-img/3)
+                """.replacingOccurrences(of: "\n", with: "\r\n")
+            let doc = NoteDocument(markdown: markdown, directory: dir)
+            XCTAssertEqual(doc.screenshots.map(\.id), [3])
+            XCTAssertEqual(doc.outline.map(\.title), ["真标题"])
+            let exported = try await NoteDocument.portable(markdown: markdown, directory: dir)
+            XCTAssertEqual(exported, markdown.replacingOccurrences(of: "/local-img/3",
+                with: "data:image/jpeg;base64,\(bytes.base64EncodedString())"))
+        }
+    }
+
     func testBlockGapConstant() {
         XCTAssertEqual(NoteDocument.blockGap, 12)
     }

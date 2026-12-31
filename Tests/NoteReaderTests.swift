@@ -60,13 +60,12 @@ final class NoteReaderTests: XCTestCase {
         return dir
     }
 
-    private func makeInput(dir: URL, base: CGFloat = 17, scheme: ColorScheme = .light,
+    private func makeInput(dir: URL, markdown: String = NoteReaderTests.markdown, base: CGFloat = 17, scheme: ColorScheme = .light,
                            noAudio: Bool = false) -> NoteReaderInput {
         NoteReaderInput(
-            markdown: Self.markdown, info: Self.info, directory: dir, noAudio: noAudio,
+            document: NoteDocument(markdown: markdown, directory: dir), info: Self.info, directory: dir, noAudio: noAudio,
             provider: LLMProvider(baseURL: "https://api.deepseek.com", model: "deepseek-chat"),
             created: Date(timeIntervalSince1970: 1_790_000_000), styleID: "minimal",
-            screenshots: [NoteScreenshot(id: 5, label: "截图 03:42", url: dir.appending(path: "images/5.jpg"))],
             width: 362, base: base, scheme: scheme, cover: nil)
     }
 
@@ -180,6 +179,39 @@ final class NoteReaderTests: XCTestCase {
         XCTAssertTrue(shotLink)
     }
 
+    func testMixedHeadingsAndScreenshotShareReaderAnchors() throws {
+        let dir = try makeDirectory()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let markdown = """
+            标题
+            ====
+
+            ## **第一章**
+            ~~~swift
+            ## 代码注释
+            ![示例](/local-img/0)
+            ~~~~
+
+            ![截图](/local-img/5)
+
+            ## 第二章
+            """.replacingOccurrences(of: "\n", with: "\r\n")
+        let input = makeInput(dir: dir, markdown: markdown)
+        let content = NoteReaderBuilder.make(input)
+        let text = content.attributed.string as NSString
+        let rendered = try content.headingRanges.map { range in
+            let valid = try XCTUnwrap(Range(range, in: content.attributed.string))
+            return String(content.attributed.string[valid])
+        }
+        XCTAssertEqual(rendered, ["标题", "第一章", "第二章"])
+        XCTAssertEqual(rendered, input.document.outline.map(\.title))
+        var shots = [String]()
+        content.attributed.enumerateAttribute(.link, in: NSRange(location: 0, length: text.length)) { value, _, _ in
+            if let url = value as? URL, url.host == "shot" { shots.append(url.absoluteString) }
+        }
+        XCTAssertEqual(shots, ["bilinote://shot/5"])
+    }
+
     func testTextViewSupportsCrossParagraphSelection() async throws {
         let dir = try makeDirectory()
         defer { try? FileManager.default.removeItem(at: dir) }
@@ -289,13 +321,12 @@ final class NoteReaderTests: XCTestCase {
             window.isHidden = true
             window.rootViewController = nil
         }
-        let screen = NoteScreenshot(id: 5, label: "截图 03:42", url: dir.appending(path: "images/5.jpg"))
         let provider = LLMProvider(baseURL: "https://api.deepseek.com", model: "deepseek-chat")
         let root = ZStack {
             AuraBackground()
-            NoteReaderView(markdown: Self.markdown, info: Self.info, directory: dir, noAudio: false,
+            NoteReaderView(document: NoteDocument(markdown: Self.markdown, directory: dir), info: Self.info, directory: dir, noAudio: false,
                            provider: provider, created: Date(timeIntervalSince1970: 1_790_000_000),
-                           styleID: "minimal", screenshots: [screen], jumpRequest: nil,
+                           styleID: "minimal", jumpRequest: nil,
                            preview: .constant(nil))
         }
         let controller = UIHostingController(rootView: root)

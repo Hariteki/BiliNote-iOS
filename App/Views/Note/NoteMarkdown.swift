@@ -49,8 +49,7 @@ private func mathImage(_ latex: String, size: CGFloat, scheme: ColorScheme, mode
 }
 
 private struct InlineMath: ImageProvider, InlineImageProvider {
-    private static let pattern = try! NSRegularExpression(pattern:
-        #"(?ms)^ {0,3}(\x60{3,}|~{3,})[^\n]*\n.*?(?:^ {0,3}\1[ \t]*$|\z)|\x60+[^\n\x60]*\x60+|(?<![\\$])\$(?![\s$])([^$\n]*?\S)(?<!\\)\$(?!\$)|\\\((.+?)\\\)"#)
+    private static let pattern = try! NSRegularExpression(pattern: NoteDocument.codePattern + "|" + NoteDocument.inlinePattern)
     private(set) var text = ""
     private var images = [String: Image]()
 
@@ -58,7 +57,8 @@ private struct InlineMath: ImageProvider, InlineImageProvider {
         guard source.contains("$") || source.contains("\\(") else { text = source; return }
         var cursor = source.startIndex
         for token in Self.pattern.matches(in: source, range: NSRange(source.startIndex..., in: source)) {
-            guard let formula = Range(token.range(at: 2), in: source) ?? Range(token.range(at: 3), in: source),
+            guard let formula = Range(token.range(withName: "inlineDollar"), in: source)
+                    ?? Range(token.range(withName: "inlineParen"), in: source),
                   let range = Range(token.range, in: source) else { continue }
             text += source[cursor..<range.lowerBound]
             let latex = String(source[formula])

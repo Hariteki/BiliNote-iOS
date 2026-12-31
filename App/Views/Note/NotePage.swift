@@ -134,14 +134,13 @@ struct NotePage: View {
 
     private var note: some View {
         NoteReaderView(
-            markdown: markdown,
+            document: document,
             info: info,
             directory: directory,
             noAudio: noAudio,
             provider: provider,
             created: created,
             styleID: styleID,
-            screenshots: document.screenshots,
             jumpRequest: jumpRequest,
             preview: $preview
         )
@@ -261,7 +260,7 @@ struct NotePage: View {
             showOutline = false
         } label: {
             HStack(spacing: 8) {
-                Text((try? AttributedString(markdown: heading.title)) ?? AttributedString(heading.title))
+                Text(heading.title)
                     .font(.system(size: depth == 0 ? 15 : 14,
                                   weight: depth == 0 ? .semibold : (depth == 1 ? .medium : .regular)))
                     .foregroundStyle(depth <= 1 ? Aura.ink : Aura.ink2)
