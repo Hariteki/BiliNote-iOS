@@ -219,8 +219,17 @@ struct LLMClient: Sendable {
         let data = try await request(payload, timeout: timeout, maxAttempts: maxAttempts)
         guard let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let choices = json["choices"] as? [[String: Any]],
-              let message = choices.first?["message"] as? [String: Any] else {
+              let choice = choices.first, let message = choice["message"] as? [String: Any] else {
             throw LLMError("模型返回了无法解析的数据")
+        }
+        // 兼容未提供结束原因的接口。明确中断的回答不能作为完整草稿或问答保存。
+        switch choice["finish_reason"] as? String {
+        case "length", "max_tokens":
+            throw LLMError("模型输出达到长度上限，内容不完整。请缩短输出要求或更换模型后重试。")
+        case "content_filter":
+            throw LLMError("模型服务过滤了部分内容，未能生成完整回答。")
+        default:
+            break
         }
         let content = message["content"]
         let parts = (content as? [Any])?.compactMap { part in

@@ -116,6 +116,32 @@ final class LLMTests: XCTestCase {
         XCTAssertEqual(afterChange, requests.count + 1)
     }
 
+    func testIncompleteResponseDoesNotBecomeAReusableDraft() async throws {
+        let server = ModelServer([
+            (200, #"{"choices":[{"finish_reason":"length","message":{"content":"第一步需要先把"}}]}"#),
+            (200, #"{"choices":[{"finish_reason":"content_filter","message":{"content":"部分正文"}}]}"#),
+            (200, #"{"choices":[{"finish_reason":"stop","message":{"content":"完整笔记"}}]}"#)
+        ])
+        let llm = client(server)
+        let dir = try directory()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        for reason in ["长度上限", "过滤"] {
+            do {
+                _ = try await llm.summarize(info: info, transcript: input("字幕"), draftDirectory: dir)
+                XCTFail("不完整的回答不得发布")
+            } catch let error as LLMError {
+                XCTAssertTrue(error.message.contains(reason))
+            }
+            XCTAssertTrue(try FileManager.default.contentsOfDirectory(atPath: dir.path).isEmpty)
+        }
+        for _ in 0..<2 {
+            let text = try await llm.summarize(info: info, transcript: input("字幕"), draftDirectory: dir)
+            XCTAssertEqual(text, "完整笔记")
+        }
+        let count = await server.requests.count
+        XCTAssertEqual(count, 3)
+    }
+
     func testImageCapsAndMultiRoundMerge() async throws {
         let dir = try directory()
         defer { try? FileManager.default.removeItem(at: dir) }
