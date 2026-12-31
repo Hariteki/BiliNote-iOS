@@ -36,13 +36,15 @@ private final class BiliFixture: URLProtocol, @unchecked Sendable {
 
 @MainActor
 final class BiliApiTests: XCTestCase {
-    private func mock(_ steps: [BiliFixture.Response]) -> BiliApi {
+    private func mock(_ steps: [BiliFixture.Response], loggedIn: Bool = true) -> BiliApi {
         BiliFixture.steps.withLock { $0 = steps }
         BiliFixture.requests.withLock { $0 = [] }
         let c = URLSessionConfiguration.ephemeral
         c.protocolClasses = [BiliFixture.self]
+        var cookies = ["buvid3": "visitor"]
+        if loggedIn { cookies["SESSDATA"] = "test" }
         return BiliApi(http: HttpKit(session: URLSession(configuration: c), retryDelay: .zero),
-                       cookies: CookieStore(temporary: ["buvid3": "visitor", "SESSDATA": "test"]))
+                       cookies: CookieStore(temporary: cookies))
     }
 
     func testWBIAndFormEncoding() throws {
@@ -87,6 +89,73 @@ final class BiliApiTests: XCTestCase {
         XCTAssertFalse(BiliApi.isShort("https://b23.tv.example.com/abc"))
         XCTAssertFalse(BiliApi.accepts("BV1GJ411x7h71"))
         XCTAssertFalse(BiliApi.accepts("   "))
+    }
+
+    private let view = BiliFixture.Response("/x/web-interface/view",
+        #"{"code":0,"data":{"bvid":"BV1GJ411x7h7","cid":10,"duration":30}}"#)
+    private let guestNav = BiliFixture.Response("/x/web-interface/nav",
+        #"{"code":-101,"data":{"wbi_img":{"img_url":"https://i/aabbccdd11223344aabbccdd11223344.png","sub_url":"https://i/aabbccdd11223344aabbccdd11223344.png"}}}"#)
+    private let subtitles = BiliFixture.Response("/x/player/wbi/v2",
+        #"{"code":0,"data":{"subtitle":{"subtitles":[{"lan":"zh","subtitle_url":"//cdn/zh"}]}}}"#)
+
+    func testSubtitleFailureDoesNotStartASROrCacheMissingSubtitle() async throws {
+        let folder = URL.temporaryDirectory.appending(path: UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let job = NoteJob(input: "BV1GJ411x7h7", options: .init())
+        let api = mock([view, guestNav, subtitles, .init("/zh", "offline"), .init("/zh", "offline"), .init("/zh", "offline")])
+        do {
+            try await NotePipeline(job: job, folder: folder, api: api) { _, _, _, _ in }.process()
+            XCTFail("字幕下载失败应允许重试")
+        } catch BiliError.network { }
+        XCTAssertFalse(FileManager.default.fileExists(atPath: folder.appending(path: "details.json").path))
+        XCTAssertEqual(BiliFixture.requests.withLock { $0.last?.url?.path }, "/zh")
+
+        let failure = mock([view, guestNav, .init("/x/player/wbi/v2", #"{"code":-500,"message":"服务繁忙"}"#)])
+        do { _ = try await failure.fetchInfo(job.input); XCTFail("字幕列表请求异常应保留错误") }
+        catch BiliError.api(let code, _) { XCTAssertEqual(code, -500) }
+    }
+
+    func testGuestWithoutSubtitlesCanStillRequestAudio() async throws {
+        for response in [#"{"code":0,"data":{"subtitle":{"subtitles":[]}}}"#, #"{"code":-101}"#] {
+            let api = mock([view, guestNav, .init("/x/player/wbi/v2", response),
+                            .init("/x/player/wbi/playurl", #"{"code":-404,"message":"测试停止"}"#)], loggedIn: false)
+            let folder = URL.temporaryDirectory.appending(path: UUID().uuidString)
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            defer { try? FileManager.default.removeItem(at: folder) }
+            let job = NoteJob(input: "BV1GJ411x7h7", options: .init())
+            do {
+                try await NotePipeline(job: job, folder: folder, api: api) { _, _, _, _ in }.process()
+                XCTFail("应尝试获取音轨")
+            } catch BiliError.api(let code, _) { XCTAssertEqual(code, -404) }
+            XCTAssertEqual(BiliFixture.requests.withLock { $0.last?.url?.path }, "/x/player/wbi/playurl")
+        }
+    }
+
+    func testRetryChecksLegacyMissingSubtitleOnceForOriginalCID() async throws {
+        let folder = URL.temporaryDirectory.appending(path: UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        var options = NoteOptions()
+        options.provider = LLMProvider(baseURL: "https://model.invalid/v1", model: "offline")
+        let job = NoteJob(input: "av3?p=2", options: options)
+        let info = VideoInfo(bvid: "BV1GJ411x7h7", aid: 3, cid: 42, title: "样片", desc: "", owner: "",
+                             cover: "", duration: 10, tname: "", webpageUrl: BiliApi.video + "BV1GJ411x7h7?p=2")
+        let path = folder.appending(path: "details.json")
+        let legacy = VideoDetails(info: info, transcript: nil, subtitleChecked: nil)
+        try JSONEncoder().encode(legacy).write(to: path)
+        let api = mock([guestNav, subtitles, .init("/zh", #"{"body":[{"from":0,"to":4,"content":"字幕已恢复"}]}"#)])
+        let client = LLMClient(provider: options.provider, apiKey: { "testing" }, send: { request in
+            let response = HTTPURLResponse(url: try XCTUnwrap(request.url), statusCode: 200, httpVersion: nil, headerFields: nil)!
+            return (Data(#"{"choices":[{"message":{"content":"示例笔记"}}]}"#.utf8), response)
+        })
+        try await NotePipeline(job: job, folder: folder, api: api, client: client) { _, _, _, _ in }.process()
+        let cached = try JSONDecoder().decode(VideoDetails.self, from: Data(contentsOf: path))
+        XCTAssertEqual(cached.transcript?.fullText, "字幕已恢复")
+        XCTAssertEqual(cached.subtitleChecked, true)
+        let requests = BiliFixture.requests.withLock { $0 }
+        XCTAssertEqual(requests.count, 3)
+        XCTAssertTrue(requests.contains { $0.url?.query?.contains("cid=42") == true })
     }
 
     func testViewSubtitleAndCache() async throws {

@@ -114,8 +114,16 @@ struct NotePipeline: Sendable {
         try Task.checkCancellation()
         await report(.parsing, 0.01, "正在解析视频与字幕", nil)
         let details: VideoDetails
-        if let cached: VideoDetails = read("details.json") { details = cached }
-        else {
+        if let cached: VideoDetails = read("details.json") {
+            // 旧版本无法区分无字幕与请求失败。仅未完成转写的任务需复查，并沿用原分 P 的 CID。
+            if cached.transcript == nil, cached.subtitleChecked != true, !fm.fileExists(atPath: note.path),
+               (read("speech.json") as Speech?) == nil {
+                details = try await api.fetchDetails(cached.info)
+                try save(details, "details.json")
+            } else {
+                details = cached
+            }
+        } else {
             details = try await api.fetchInfo(job.input)
             try save(details, "details.json")
         }
