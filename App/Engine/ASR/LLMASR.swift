@@ -155,10 +155,12 @@ extension ASRAudio {
                                                   duration: CMTime(seconds: length, preferredTimescale: 48_000)),
                                       of: track, at: .zero)
             try await MediaTranscoder.transcodeToAAC(asset: piece, audio: audio, to: url)
-            guard let size = try url.resourceValues(forKeys: [.fileSizeKey]).fileSize, size > 0 else {
-                throw MediaKitError.cannotExport
+            let chunk = try await ASRAudio(url)
+            // 允许 AAC 编码的帧边界误差，拒绝以原计划时长跳过未导出的语音。
+            guard abs(chunk.duration - length) <= 0.15 else {
+                throw ASRError("音频分片时长不完整，请重试")
             }
-            if size > limit {
+            if chunk.bytes > limit {
                 guard length > 1 else { throw ASRError("音频分片仍超出上传大小限制") }
                 window = length / 2
                 continue
