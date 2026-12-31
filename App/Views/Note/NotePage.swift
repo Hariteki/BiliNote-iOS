@@ -7,11 +7,13 @@ struct NotePage: View {
     let markdown: String
     let transcript: Transcript?
     let noAudio: Bool
+    /// 生成时的模型只用于落款。问答使用当前设置中的服务。
     let provider: LLMProvider
     var created: Date? = nil
     var styleID: String? = nil
     var onDelete: (() -> Void)? = nil
 
+    @Environment(AppSettings.self) private var settings
     @State private var panel = "笔记"
     @State private var conversation = NoteConversation()
     @State private var document = NoteDocument(markdown: "", directory: .temporaryDirectory)
@@ -55,7 +57,7 @@ struct NotePage: View {
         }
         .task(id: directory) { conversation.load(in: directory) }
         .task(id: conversation.pendingQuestion) {
-            await conversation.answer(provider: provider, title: info.title,
+            await conversation.answer(provider: settings.options.provider, title: info.title,
                                       markdown: markdown, transcript: transcript, in: directory)
         }
         .toolbar {

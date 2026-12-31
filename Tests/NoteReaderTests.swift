@@ -70,6 +70,39 @@ final class NoteReaderTests: XCTestCase {
             width: 362, base: base, scheme: scheme, cover: nil)
     }
 
+    func testSavedNoteKeepsOriginalModelAfterSettingsChange() async throws {
+        let suite = "NoteReaderTests.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let settings = AppSettings(defaults: defaults)
+        settings.options.provider.model = "current-chat-model"
+        var job = NoteJob(input: "av1", options: .init())
+        job.info = Self.info
+        job.options.provider.model = "original-note-model"
+        job.stage = .success
+        try FileManager.default.createDirectory(at: job.directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: job.directory) }
+        try "## 历史笔记".write(to: job.directory.appending(path: "note.md"), atomically: true, encoding: .utf8)
+
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let window = UIWindow(windowScene: scene)
+        let root = SavedNote(job: job).environment(settings).environment(NoteLibrary(engine: TaskEngine(root: job.directory)))
+        window.rootViewController = UIHostingController(rootView: root)
+        window.isHidden = false
+        defer {
+            window.isHidden = true
+            window.rootViewController = nil
+        }
+        for _ in 0..<40 {
+            if Self.firstTextView(in: window)?.text.contains("历史笔记") == true { break }
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        let text = try XCTUnwrap(Self.firstTextView(in: window)?.text)
+        XCTAssertTrue(text.contains("历史笔记"))
+        XCTAssertTrue(text.contains("original-note-model"))
+        XCTAssertFalse(text.contains("current-chat-model"))
+    }
+
     func testSingleFlowAndAuraElements() throws {
         let dir = try makeDirectory()
         defer { try? FileManager.default.removeItem(at: dir) }
