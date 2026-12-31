@@ -57,9 +57,14 @@ struct LLMASR: Sendable {
         } else if provider == .groq {
             formats = [.init(model: "whisper-large-v3-turbo", verbose: true)]
         } else {
-            formats = ["gpt-transcribe", "whisper-1"].flatMap { model in
-                [Format(model: model, verbose: true), Format(model: model, verbose: false)]
-            }
+            // 官方 gpt-transcribe 仅支持 JSON，兼容服务仍可先尝试获取时间戳。
+            let official = endpoint.host?.lowercased() == "api.openai.com"
+            let verbose = Format(model: "gpt-transcribe", verbose: true)
+            formats = (official ? [] : [verbose]) + [
+                Format(model: "gpt-transcribe", verbose: false),
+                Format(model: "whisper-1", verbose: true),
+                Format(model: "whisper-1", verbose: false)
+            ]
         }
         let bytes = try Data(contentsOf: file, options: .mappedIfSafe)
         var failure = "转写接口无响应"
