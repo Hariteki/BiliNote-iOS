@@ -131,13 +131,21 @@ actor TaskEngine {
     func enqueue(_ inputs: [String], options: NoteOptions) throws -> [UUID] {
         var added: [UUID] = []
         defer { publish() }
-        var existing = Set(jobs.filter { $0.stage != .success && $0.stage != .failed }.map(\.input))
+        var existing = Set<BiliApi.VideoKey>()
+        for job in jobs where job.stage != .success && job.stage != .failed {
+            existing.insert(BiliApi.videoKey(job.input))
+            if let info = job.info {
+                let part = BiliApi.partNumber(info.webpageUrl)
+                existing.insert(.init(id: info.bvid, part: part))
+                if info.aid > 0 { existing.insert(.init(id: "av\(info.aid)", part: part)) }
+            }
+        }
         let normalized = inputs.map(BiliApi.normalizeInputUrl)
         guard normalized.allSatisfy(BiliApi.accepts) else {
             throw BiliError.badInput("请输入 B 站视频链接、BV 号或 av 号")
         }
         for input in normalized {
-            guard existing.insert(input).inserted else { continue }
+            guard existing.insert(BiliApi.videoKey(input)).inserted else { continue }
             let job = NoteJob(input: input, options: options)
             let folder = directory(job.id)
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)

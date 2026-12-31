@@ -85,6 +85,27 @@ struct BiliApi: Sendable {
         return bvid(url) != nil || av.first(url) != nil || isShort(url)
     }
 
+    struct VideoKey: Hashable {
+        let id: String
+        let part: Int
+    }
+
+    static func partNumber(_ url: String) -> Int {
+        max(1, page.first(url)?.groups.first.flatMap(Int.init) ?? 1)
+    }
+
+    /// 只用于比较。保留原链接以便打开和解析短链，BV 正文区分大小写。
+    static func videoKey(_ url: String) -> VideoKey {
+        let part = partNumber(url)
+        if !isShort(url) {
+            if let id = bvid(url) { return VideoKey(id: id, part: part) }
+            if let aid = av.first(url)?.groups.first.flatMap(Int.init) {
+                return VideoKey(id: "av\(aid)", part: part)
+            }
+        }
+        return VideoKey(id: url, part: part)
+    }
+
     func resolveShortUrl(_ input: String) async throws -> String {
         let url = Self.normalizeInputUrl(input)
         guard Self.isShort(url) else { return url }

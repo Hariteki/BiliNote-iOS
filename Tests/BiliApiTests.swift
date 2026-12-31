@@ -57,6 +57,23 @@ final class BiliApiTests: XCTestCase {
         XCTAssertEqual(Util.md5Hex(""), "d41d8cd98f00b204e9800998ecf8427e")
     }
 
+    func testQueueDeduplicatesLinksPerPartAndAllowsRegeneration() async throws {
+        let folder = URL.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let engine = TaskEngine(root: folder) { _, _, _ in }
+        let bv = "BV1GJ411x7h7", url = BiliApi.video + bv
+        let ids = try await engine.enqueue([bv, url + "/", url + "/?spm_id_from=abc", url + "?p=1",
+                                            url + "?p=2", bv + "?p=02", "BV1GJ411X7h7",
+                                            "av123", BiliApi.video + "AV123/?t=3"], options: .init())
+        XCTAssertEqual(ids.count, 4)
+        let duplicates = try await engine.enqueue([url + "/?t=3&p=2", bv, "av123"], options: .init())
+        XCTAssertTrue(duplicates.isEmpty)
+        await engine.schedule(Set(ids))
+        await engine.drain()
+        let regenerated = try await engine.enqueue([bv], options: .init())
+        XCTAssertEqual(regenerated.count, 1)
+    }
+
     func testNormalize() {
         let video = "https://www.bilibili.com/video/"
         for (input, output) in [

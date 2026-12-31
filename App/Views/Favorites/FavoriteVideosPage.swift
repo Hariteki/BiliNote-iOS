@@ -5,8 +5,7 @@ import SwiftUI
 /// 选中叠层（封面描边 + 行底 accentTint 8% + 尾勾），底部浮条「生成笔记（N）」。
 struct FavoriteVideosPage: View {
     let folder: FavFolder
-    let processed: Set<String>
-    let jobs: [NoteJob]
+    private let statusIndex: FavoriteJobIndex
     let enqueue: ([String]) -> Void
 
     @State private var model: FavoriteVideos
@@ -19,8 +18,7 @@ struct FavoriteVideosPage: View {
     init(folder: FavFolder, processed: Set<String>, jobs: [NoteJob] = [],
          enqueue: @escaping ([String]) -> Void) {
         self.folder = folder
-        self.processed = processed
-        self.jobs = jobs
+        self.statusIndex = FavoriteJobIndex(jobs: jobs, processed: processed)
         self.enqueue = enqueue
         _model = State(initialValue: FavoriteVideos())
         _selected = State(initialValue: [])
@@ -31,8 +29,7 @@ struct FavoriteVideosPage: View {
          preview videos: [FavVideo], selection: Set<String> = [],
          enqueue: @escaping ([String]) -> Void = { _ in }) {
         self.folder = folder
-        self.processed = processed
-        self.jobs = jobs
+        self.statusIndex = FavoriteJobIndex(jobs: jobs, processed: processed)
         self.enqueue = enqueue
         let loaded = FavoriteVideos()
         loaded.applyPreview(videos)
@@ -387,7 +384,7 @@ struct FavoriteVideosPage: View {
     // MARK: - 数据与状态
 
     private func currentVisible() -> [FavVideo] {
-        model.visible(query: query, excluding: unprocessedOnly ? processed : [])
+        model.visible(query: query, excluding: unprocessedOnly ? statusIndex.processed : [])
     }
 
     private func isSelectable(_ video: FavVideo) -> Bool {
@@ -395,7 +392,7 @@ struct FavoriteVideosPage: View {
     }
 
     private func status(for video: FavVideo) -> FavRowState? {
-        FavRowState.resolve(bvid: video.bvid, jobs: jobs, processed: processed)
+        statusIndex[video.bvid]
     }
 
     private func toggle(_ video: FavVideo, selectable: Bool) {
@@ -427,8 +424,6 @@ struct FavoriteVideosPage: View {
     }
 }
 
-/// 收藏视频行的三态解析：已处理（success）/ 队列中（pending、queued、运行、暂停）/ 失败（failed）。
-/// 优先级：在途任务 > 已处理 > 失败；无状态返回 nil（普通可选行）。纯函数便于单测。
 struct FavRowState: Equatable {
     let tone: AuraTone
     let symbol: String
@@ -436,12 +431,39 @@ struct FavRowState: Equatable {
     var fraction: Double? = nil
     var running = false
     var selectable = true
+}
 
-    static func resolve(bvid: String, jobs: [NoteJob], processed: Set<String>) -> FavRowState? {
-        let matching = jobs.filter { job in
-            job.info?.bvid == bvid || job.input.localizedCaseInsensitiveContains(bvid)
+/// 收藏夹提交的是裸 BV（第 1 P）。每次任务更新只遍历一次，筛选和行状态共用同一份索引。
+struct FavoriteJobIndex {
+    private(set) var processed: Set<String>
+    private var liveJobs: [String: NoteJob] = [:]
+    private var failed: Set<String> = []
+
+    init(jobs: [NoteJob], processed: Set<String> = []) {
+        self.processed = processed
+        for job in jobs {
+            let id: String
+            if let info = job.info {
+                guard BiliApi.partNumber(info.webpageUrl) == 1 else { continue }
+                id = info.bvid
+            } else {
+                let key = BiliApi.videoKey(job.input)
+                guard key.part == 1 else { continue }
+                id = key.id
+            }
+            switch job.stage {
+            case .success: self.processed.insert(id)
+            case .failed: failed.insert(id)
+            default:
+                if let previous = liveJobs[id], previous.created >= job.created { continue }
+                liveJobs[id] = job
+            }
         }
-        if let live = matching.filter({ isInFlight($0.stage) }).max(by: { $0.created < $1.created }) {
+    }
+
+    /// 优先级：在途任务 > 已处理 > 失败。无状态的普通行可选。
+    subscript(bvid: String) -> FavRowState? {
+        if let live = liveJobs[bvid] {
             switch live.stage {
             case .pending:
                 return FavRowState(tone: .neutral, symbol: live.stage.symbol, text: "待开始", selectable: false)
@@ -462,14 +484,10 @@ struct FavRowState: Equatable {
         if processed.contains(bvid) {
             return FavRowState(tone: .success, symbol: "checkmark.circle.fill", text: "已处理", selectable: false)
         }
-        if matching.contains(where: { $0.stage == .failed }) {
+        if failed.contains(bvid) {
             return FavRowState(tone: .danger, symbol: NoteStage.failed.symbol, text: "生成失败", selectable: true)
         }
         return nil
-    }
-
-    private static func isInFlight(_ stage: NoteStage) -> Bool {
-        stage.active || [.pending, .queued, .paused, .systemPaused].contains(stage)
     }
 }
 
