@@ -17,6 +17,7 @@ extension MediaKit {
     /// 逐张落盘，每次只保留当前画布和已接受画面的指纹。进度按采样次数计，包含重复帧。
     static func extractFrames(
         from video: URL, into directory: URL, intervalSec: Int = 6, cols: Int = 2, rows: Int = 2,
+        visionOnly: Bool = false,
         progress: (@Sendable (_ completed: Int, _ total: Int) -> Void)? = nil
     ) async throws -> [URL] {
         try Task.checkCancellation()
@@ -35,7 +36,7 @@ extension MediaKit {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let batch = UUID().uuidString
         var images = [URL]()
-        var signatures = [[UInt8]]()
+        var signatures = [(top: [UInt8], bottom: [UInt8])]()
         func flushGrid() throws {
             let url = directory.appendingPathComponent("\(batch)-\(images.count).jpg")
             try grid.jpeg().write(to: url, options: .atomic)
@@ -52,9 +53,16 @@ extension MediaKit {
                 try Task.checkCancellation()
                 guard let result else { continue }
                 try autoreleasepool {
-                    let signature = try frameSignature(result.image)
-                    if signatures.contains(where: { isDuplicate($0, signature) }) { return }
-                    signatures.append(signature)
+                    let image = result.image
+                    let split = max(1, image.height * 4 / 5)
+                    let top = try frameSignature(image, y: 0, height: split)
+                    // 无字幕和语音时，底部烧录文字可能是唯一的信息来源。单独比较，避免被静态背景稀释。
+                    let bottom = visionOnly && split < image.height
+                        ? try frameSignature(image, y: split, height: image.height - split) : []
+                    if signatures.contains(where: {
+                        isDuplicate($0.top, top) && isDuplicate($0.bottom, bottom)
+                    }) { return }
+                    signatures.append((top, bottom))
                     let actual = result.actualTime.isNumeric ? Int(result.actualTime.seconds) : second
                     grid.place(result.image, at: max(0, actual))
                     if grid.full { try flushGrid() }
@@ -88,9 +96,9 @@ extension MediaKit {
         return try jpeg(result.image, quality: 0.82)
     }
 
-    /// 忽略底部字幕，取上方 80% 的 16×16 亮度指纹。
-    private static func frameSignature(_ image: CGImage) throws -> [UInt8] {
-        let crop = CGRect(x: 0, y: 0, width: image.width, height: max(1, image.height * 4 / 5))
+    /// 取指定区域的 16×16 亮度指纹。
+    private static func frameSignature(_ image: CGImage, y: Int, height: Int) throws -> [UInt8] {
+        let crop = CGRect(x: 0, y: y, width: image.width, height: height)
         guard let top = image.cropping(to: crop),
               let context = makeCanvas(width: 16, height: 16), let pixels = context.data else {
             throw MediaKitError.imageEncodingFailed

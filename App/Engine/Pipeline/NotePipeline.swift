@@ -87,9 +87,10 @@ struct NotePipeline: Sendable {
         catch MediaKitError.noAudioTrack { return Speech(noAudio: true) }
     }
 
-    private func frames(from video: URL) async throws -> [URL] {
+    private func frames(from video: URL, visionOnly: Bool) async throws -> [URL] {
         let directory = folder.appending(path: "frames")
-        if let names: [String] = read("frames.json"), !names.isEmpty {
+        let index = visionOnly ? "vision-frames.json" : "frames.json"
+        if let names: [String] = read(index), !names.isEmpty {
             let urls = names.map { directory.appending(path: $0) }
             if urls.allSatisfy({ FileManager.default.fileExists(atPath: $0.path) }) { return urls }
         }
@@ -97,10 +98,10 @@ struct NotePipeline: Sendable {
         let progress = tick(.downloading, "正在提取关键画面", 0.6, 0.7)
         await report(.downloading, 0.6, "正在提取关键画面", nil)
         let urls = try await MediaKit.extractFrames(from: video, into: directory, intervalSec: options.interval,
-                                                    cols: options.cols, rows: options.rows) { done, count in
+                                                    cols: options.cols, rows: options.rows, visionOnly: visionOnly) { done, count in
             progress(Double(done) / Double(max(count, 1)))
         }
-        try save(urls.map(\.lastPathComponent), "frames.json")
+        try save(urls.map(\.lastPathComponent), index)
         return urls
     }
 
@@ -152,7 +153,7 @@ struct NotePipeline: Sendable {
         }
         let hasVideo = fm.fileExists(atPath: video.path)
         var images: [URL] = []
-        if (wantsImages || visionOnly) && hasVideo { images = try await frames(from: video) }
+        if (wantsImages || visionOnly) && hasVideo { images = try await frames(from: video, visionOnly: visionOnly) }
         try Task.checkCancellation()
         await report(.summarizing, 0.71, "正在整理笔记", nil)
         let draft = try await client.summarize(info: info, transcript: voice.transcript, images: images,

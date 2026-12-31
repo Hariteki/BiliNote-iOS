@@ -173,8 +173,10 @@ actor TaskEngine {
             if FileManager.default.fileExists(atPath: artifact.path) { try FileManager.default.removeItem(at: artifact) }
         }
         if previous.interval != options.interval || previous.cols != options.cols || previous.rows != options.rows {
-            let artifact = directory(id).appending(path: "frames.json")
-            if FileManager.default.fileExists(atPath: artifact.path) { try FileManager.default.removeItem(at: artifact) }
+            for name in ["frames.json", "vision-frames.json"] {
+                let artifact = directory(id).appending(path: name)
+                if FileManager.default.fileExists(atPath: artifact.path) { try FileManager.default.removeItem(at: artifact) }
+            }
         }
         jobs[i].options = options
         checkpoint(i)
@@ -214,7 +216,9 @@ actor TaskEngine {
         var changed = jobs[i].stage != stage || jobs[i].message != message || info != nil
         if stage.active {
             if jobs[i].doneStages == nil { jobs[i].doneStages = [] }
-            if jobs[i].doneStages?.contains(stage) == false {
+            if jobs[i].doneStages?.last != stage {
+                // 转写为空会回到媒体阶段。暂停和失败时，最后一项必须是最近活动的阶段。
+                jobs[i].doneStages?.removeAll { $0 == stage }
                 jobs[i].doneStages?.append(stage)
                 changed = true
             }

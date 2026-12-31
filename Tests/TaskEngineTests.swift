@@ -31,6 +31,31 @@ final class TaskEngineTests: XCTestCase, @unchecked Sendable {
         XCTAssertTrue(duplicates.isEmpty)
     }
 
+    func testRevisitedMediaStageAndFrameIndexes() async throws {
+        let engine = TaskEngine(root: folder) { _, _, report in
+            await report(.downloading, 0.23, "下载音频", nil)
+            await report(.transcribing, 0.3, "转写", nil)
+            await report(.downloading, 0.54, "下载画面", nil)
+            throw BiliError.network("下载画面失败")
+        }
+        let ids = try await engine.enqueue(["av1"], options: .init())
+        await engine.schedule(Set(ids))
+        await engine.drain()
+        let jobs = await engine.snapshot()
+        let job = try XCTUnwrap(jobs.first)
+        XCTAssertEqual(job.stage, .failed)
+        XCTAssertEqual(job.doneStages, [.transcribing, .downloading])
+        XCTAssertEqual(JobVisuals.stepStates(for: job)[1], .failed)
+
+        let dir = folder.appending(path: job.id.uuidString)
+        let indexes = ["frames.json", "vision-frames.json"].map { dir.appending(path: $0) }
+        for index in indexes { try Data("[]".utf8).write(to: index) }
+        var options = job.options
+        options.interval += 1
+        try await engine.edit(job.id, options: options)
+        for index in indexes { XCTAssertFalse(FileManager.default.fileExists(atPath: index.path)) }
+    }
+
     func testSerialQueuePauseResumeAndDeletion() async throws {
         let events = Mutex<[String]>([])
         let engine = TaskEngine(root: folder) { job, _, report in
@@ -153,6 +178,18 @@ final class TaskEngineTests: XCTestCase, @unchecked Sendable {
         XCTAssertFalse(FileManager.default.fileExists(atPath: folder.appending(path: "video.mp4").path))
         let exported = try await NoteDocument.portable(markdown: text, directory: folder)
         XCTAssertTrue(exported.contains("data:image/jpeg;base64,"))
+    }
+
+    func testVisionOnlyComparesBurnedInCaptionsSeparately() async throws {
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let video = folder.appending(path: "captions.mp4")
+        // 三帧背景一致，仅中间一帧底部字幕条不同。
+        try await makeVideo(video, levels: [80, 80, 80])
+        let normal = try await MediaKit.extractFrames(from: video, into: folder, intervalSec: 1, cols: 1, rows: 1)
+        let visual = try await MediaKit.extractFrames(from: video, into: folder, intervalSec: 1,
+                                                      cols: 1, rows: 1, visionOnly: true)
+        XCTAssertEqual(normal.count, 1)
+        XCTAssertEqual(visual.count, 2)
     }
 
     func testEmptyTranscriptFallsBackToVisionOnly() async throws {
