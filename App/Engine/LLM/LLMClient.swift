@@ -4,6 +4,8 @@ struct LLMProvider: Codable, Equatable, Sendable {
     var baseURL: String
     var model: String
     var type = "custom"
+    // 旧设置与任务没有这个字段，沿用原有的图片输入能力。
+    var textOnly: Bool?
 
     var endpoint: URL {
         get throws {

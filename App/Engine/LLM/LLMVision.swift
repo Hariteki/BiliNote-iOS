@@ -31,13 +31,14 @@ extension LLMProvider {
         Self.presets.first { $0.id == type.lowercased() }?.models ?? []
     }
 
-    private func possibleVisionName(_ id: String) -> Bool {
+    private func possibleChatModel(_ id: String) -> Bool {
         if defaults.contains(id) { return true }
         let name = id.lowercased()
         func matches(_ pattern: String) -> Bool { name.range(of: pattern, options: .regularExpression) != nil }
         if matches(#"embed|whisper|transcribe|speech|audio|realtime|dall-?e|imagen|moderation|rerank|sora|flux|stable-?diffusion|sdxl|midjourney|ideogram|recraft|kolors|cogview|seedream|lyria|kling|hailuo|cogvideo|(^|[-_/.])(tts|image|veo\d*|music|pika)([-_/.]|$)"#) {
             return false
         }
+        if textOnly == true { return true }
         switch type.lowercased() {
         case "openai":
             return !matches(#"^gpt-3\.5|davinci|babbage|curie|ada|instruct|^o1-(mini|preview)|^o3-mini|^gpt-4$|^gpt-4-(0314|0613|32k)|search"#)
@@ -58,6 +59,7 @@ extension LLMProvider {
               let list = (json["data"] ?? json["models"]) as? [Any] else {
             throw LLMError("无法解析服务商返回的模型列表")
         }
+        let requiredInput: Substring = textOnly == true ? "text" : "image"
         var seen = Set<String>()
         var models = [String]()
         for entry in list {
@@ -66,14 +68,17 @@ extension LLMProvider {
             guard let name = raw?.trimmingCharacters(in: .whitespacesAndNewlines),
                   !name.isEmpty, seen.insert(name).inserted else { continue }
             let architecture = model?["architecture"] as? [String: Any]
-            var vision: Bool?
+            var acceptsInput: Bool?
             for field in [architecture?["input_modalities"], architecture?["modality"], model?["input_modalities"], model?["modalities"]] {
                 let text = (field as? [String])?.joined(separator: " ") ?? field as? String ?? ""
                 let input = text.lowercased().components(separatedBy: "->")[0]
                 let modalities = input.split(whereSeparator: { !$0.isLetter })
-                if !modalities.isEmpty { vision = modalities.contains("image"); break }
+                if !modalities.isEmpty {
+                    acceptsInput = modalities.contains(requiredInput)
+                    break
+                }
             }
-            if vision ?? possibleVisionName(name) { models.append(name) }
+            if acceptsInput ?? possibleChatModel(name) { models.append(name) }
         }
         return models
     }
@@ -89,16 +94,24 @@ extension LLMClient {
         }
     }
 
-    func visionModels() async throws -> [String] {
+    func availableModels() async throws -> [String] {
         do {
             let data = try await request(nil, timeout: 20)
             let models = try provider.models(from: data)
-            guard !models.isEmpty else { throw LLMError("未找到支持视觉的模型，请更换服务商或手动填写") }
+            guard !models.isEmpty else { throw LLMError("未找到符合输入要求的模型，请检查输入设置或手动填写") }
             return models
         } catch let error as LLMError {
-            // 认证失败不应用推荐列表冒充成功，已明确声明纯文本的模型也不能被预设覆盖。
+            // 认证失败或列表中没有符合输入要求的模型时，不用预设覆盖结果。
             guard let code = error.status, code != 401, code != 403, !provider.defaults.isEmpty else { throw error }
             return provider.defaults
+        }
+    }
+
+    func verifyModel() async throws {
+        if provider.textOnly == true {
+            try await testConnection()
+        } else {
+            try await probeVision()
         }
     }
 

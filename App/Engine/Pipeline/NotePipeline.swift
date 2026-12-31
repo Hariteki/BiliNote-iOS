@@ -110,7 +110,8 @@ struct NotePipeline: Sendable {
         let note = folder.appending(path: "note.md")
         let video = folder.appending(path: "video.mp4")
         let audio = folder.appending(path: "audio.m4a")
-        let wantsImages = job.options.prompt.formats.contains("screenshot")
+        let prompt = job.options.effectivePrompt
+        let wantsImages = prompt.formats.contains("screenshot")
         try Task.checkCancellation()
         await report(.parsing, 0.01, "正在解析视频与字幕", nil)
         let details: VideoDetails
@@ -147,6 +148,9 @@ struct NotePipeline: Sendable {
             !$0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         } ?? false
         let visionOnly = !hasSegments && (voice.transcript?.fullText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ?? true)
+        if visionOnly && job.options.provider.textOnly == true {
+            throw BiliError.badInput("没有可用的字幕或语音。请在设置中选择支持图片的模型，再到任务选项中点“使用当前模型与转写设置”后重试。")
+        }
         if visionOnly && !fm.fileExists(atPath: video.path) {
             let message = voice.noAudio ? "视频没有音轨，正在下载画面" : "未识别到语音，正在下载画面"
             await report(.downloading, 0.54, message, nil)
@@ -165,7 +169,7 @@ struct NotePipeline: Sendable {
         try Task.checkCancellation()
         await report(.summarizing, 0.71, "正在整理笔记", nil)
         let draft = try await client.summarize(info: info, transcript: voice.transcript, images: images,
-            options: job.options.prompt, draftDirectory: folder.appending(path: "drafts")) { value, message in
+            options: prompt, draftDirectory: folder.appending(path: "drafts")) { value, message in
             await report(.summarizing, 0.71 + value * 0.24, message, nil)
         }
         await report(.saving, 0.96, "正在保存笔记", nil)

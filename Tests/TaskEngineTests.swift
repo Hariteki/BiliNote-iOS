@@ -150,6 +150,41 @@ final class TaskEngineTests: XCTestCase, @unchecked Sendable {
         XCTAssertEqual(original.transcript?.fullText, "这是字幕")
     }
 
+    func testTextOnlyDoesNotSendFramesOrAttemptVisionFallback() async throws {
+        var options = NoteOptions()
+        options.provider = LLMProvider(baseURL: "https://model.invalid/v1", model: "text", textOnly: true)
+        options.prompt.formats = ["screenshot"]
+        let job = NoteJob(input: "av3", options: options)
+        let info = VideoInfo(bvid: "BV1GJ411x7h7", aid: 3, cid: 42, title: "样片", desc: "", owner: "",
+                             cover: "", duration: 3, tname: "", webpageUrl: "https://www.bilibili.com/video/av3")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let details = folder.appending(path: "details.json")
+        try JSONEncoder().encode(VideoDetails(info: info, transcript: nil)).write(to: details)
+        let speech = folder.appending(path: "speech.json")
+        try JSONEncoder().encode(NotePipeline.Speech(noAudio: true)).write(to: speech)
+        let llm = LLMClient(provider: options.provider, apiKey: { "test" }, send: { request in
+            let body = String(decoding: try XCTUnwrap(request.httpBody), as: UTF8.self)
+            XCTAssertTrue(body.contains("文字原文"))
+            XCTAssertFalse(body.contains("image_url"))
+            XCTAssertFalse(body.contains("Screenshot-"))
+            return (Data(#"{"choices":[{"message":{"content":"笔记"}}]}"#.utf8),
+                    HTTPURLResponse(url: try XCTUnwrap(request.url), statusCode: 200, httpVersion: nil, headerFields: nil)!)
+        })
+        let pipeline = NotePipeline(job: job, folder: folder, client: llm) { stage, _, _, _ in
+            XCTAssertNotEqual(stage, .downloading)
+        }
+        do {
+            try await pipeline.process()
+            XCTFail("没有文字输入时应明确提示切换模型")
+        } catch BiliError.badInput(let message) {
+            XCTAssertTrue(message.contains("支持图片"))
+        }
+        let subtitle = Transcript.recognized([.init(start: 0, end: 3, text: "文字原文")], language: "zh", source: "test")
+        try JSONEncoder().encode(NotePipeline.Speech(transcript: subtitle)).write(to: speech)
+        try await pipeline.process()
+        XCTAssertTrue(FileManager.default.fileExists(atPath: folder.appending(path: "note.md").path))
+    }
+
     func testSilentVideoUsesFramesAndKeepsScreenshotAfterCleanup() async throws {
         var options = NoteOptions()
         options.provider = LLMProvider(baseURL: "https://model.invalid/v1", model: "offline")

@@ -160,6 +160,14 @@ struct SetupForm: View {
             SecureField(modelKeyStored ? "密钥已保存，输入新密钥可替换" : "API Key", text: $key)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
+            Toggle("仅使用文本", isOn: Binding(
+                get: { draft.provider.textOnly == true },
+                set: { enabled in
+                    draft.provider.textOnly = enabled ? true : nil
+                    models = []
+                    clearFeedback()
+                }
+            ))
             if modelKeyStored && mode == .model {
                 Button("删除已保存的密钥", role: .destructive) { showDelete = true }
             }
@@ -202,7 +210,11 @@ struct SetupForm: View {
         } header: {
             Text("笔记模型")
         } footer: {
-            Text("请选择支持图片输入的模型。检测时会发送一张小色块图片，验证模型能否辨认颜色。")
+            if draft.provider.textOnly == true {
+                Text("仅检测文本连接。笔记使用字幕或语音转写，不会向模型发送视频画面。")
+            } else {
+                Text("检测时会发送一张小色块图片。模型不支持图片时，请在模型服务中开启“仅使用文本”。")
+            }
         }
     }
 
@@ -235,7 +247,7 @@ struct SetupForm: View {
             switch work {
             case .list:
                 do {
-                    models = try await client.visionModels()
+                    models = try await client.availableModels()
                     try Task.checkCancellation()
                 } catch let error as LLMError where mode == .onboarding && step == 1 && error.status != 401 && error.status != 403 {
                     notice = "未获取到列表，请手动填写模型名称。"
@@ -250,7 +262,7 @@ struct SetupForm: View {
                 try Task.checkCancellation()
                 notice = "连接成功"
             case .verify:
-                try await client.probeVision()
+                try await client.verifyModel()
                 try Task.checkCancellation()
                 if mode == .model { try save() } else { step = 3 }
             case .save: break

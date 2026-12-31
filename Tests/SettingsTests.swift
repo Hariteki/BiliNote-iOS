@@ -21,7 +21,7 @@ final class SettingsTests: XCTestCase {
         XCTAssertEqual(settings.options.rows, 2)
         XCTAssertEqual(settings.options.cols, 2)
         XCTAssertTrue(settings.options.prompt.formats.isEmpty)
-        settings.options.provider = LLMProvider(baseURL: "http://localhost:8000/v1", model: "model")
+        settings.options.provider = LLMProvider(baseURL: "http://localhost:8000/v1", model: "model", textOnly: true)
         settings.options.prompt.formats.append("screenshot")
         settings.options.prompt.extras = "列出参考材料"
         settings.options.transcriber = "local"
@@ -31,6 +31,9 @@ final class SettingsTests: XCTestCase {
 
         let restored = AppSettings(defaults: defaults)
         XCTAssertEqual(restored.options, settings.options)
+        XCTAssertTrue(restored.options.effectivePrompt.formats.isEmpty)
+        restored.options.provider.textOnly = nil
+        XCTAssertEqual(restored.options.effectivePrompt.formats, ["screenshot"])
         XCTAssertEqual(restored.colorScheme, .dark)
         XCTAssertTrue(restored.onboarded)
         restored.colorScheme = .light
