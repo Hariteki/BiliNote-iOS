@@ -120,6 +120,29 @@ final class ASRTests: XCTestCase, @unchecked Sendable {
         XCTAssertTrue(urls.allSatisfy { !FileManager.default.fileExists(atPath: $0.path) })
     }
 
+    func testPausingRecoveredDownloadCancelsUnderlyingTransfer() async throws {
+        let folder = URL.temporaryDirectory.appending(path: UUID().uuidString)
+        let transfers = ModelTransfers(directory: folder)
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [PendingDownloadProtocol.self]
+        let session = URLSession(configuration: config, delegate: transfers, delegateQueue: nil)
+        defer { session.invalidateAndCancel() }
+        let active = session.downloadTask(with: try XCTUnwrap(URL(string: "https://model.invalid/model.int8.onnx")))
+        active.taskDescription = ModelFile.model.name
+        active.resume()
+        let waiting = Task {
+            try await transfers.waitForExistingDownloads(in: session) { bytes in
+                XCTAssertEqual(bytes, ModelFile.tokens.bytes)
+                withUnsafeCurrentTask { $0?.cancel() }
+            }
+        }
+        do {
+            try await waiting.value
+            XCTFail("暂停时应取消接管的任务")
+        } catch is CancellationError {}
+        XCTAssertTrue(active.state == .canceling || active.state == .completed)
+    }
+
     func testModelIntegrityAndRemove() async throws {
         let folder = URL.temporaryDirectory.appending(path: UUID().uuidString)
         let fm = FileManager.default
@@ -169,4 +192,11 @@ final class ASRTests: XCTestCase, @unchecked Sendable {
         XCTAssertTrue(SenseVoiceASR.isSpeechEvent(nil))
         XCTAssertTrue(SenseVoiceASR.isSpeechEvent("<| |>"))
     }
+}
+
+private final class PendingDownloadProtocol: URLProtocol, @unchecked Sendable {
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+    override func startLoading() {}
+    override func stopLoading() {}
 }
