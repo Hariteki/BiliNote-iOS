@@ -84,6 +84,51 @@ final class MediaKitTests: XCTestCase {
         XCTAssertEqual(try Data(contentsOf: merged), original)
     }
 
+    func testMergeRetainsPortraitOrientation() async throws {
+        let dir = try makeDirectory()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let source = dir.appendingPathComponent("portrait.mp4")
+        let rotation = CGAffineTransform(a: 0, b: 1, c: -1, d: 0, tx: 96, ty: 0)
+        try await makeVideo(source, levels: [40, 120], transform: rotation)
+        let merged = dir.appendingPathComponent("merged.mp4")
+        try await MediaKit.mergeVideos([source, source], to: merged)
+        let shot = try decode(await MediaKit.extractScreenshot(from: merged, at: 3.25))
+        XCTAssertEqual(shot.width, 96)
+        XCTAssertEqual(shot.height, 160)
+    }
+
+    func testDecodeFailureDoesNotSucceedWithPartialAudio() async throws {
+        let dir = try makeDirectory()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let source = dir.appendingPathComponent("damaged.m4a")
+        let file = try AVAudioFile(forWriting: source, settings: [
+            AVFormatIDKey: kAudioFormatMPEG4AAC, AVSampleRateKey: 44_100,
+            AVNumberOfChannelsKey: 1, AVEncoderBitRateKey: 96_000
+        ])
+        let buffer = try XCTUnwrap(AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: 44_100))
+        buffer.frameLength = buffer.frameCapacity
+        let channel = try XCTUnwrap(buffer.floatChannelData?[0])
+        for i in 0..<Int(buffer.frameLength) { channel[i] = Float(sin(Double(i) * 0.25)) / 5 }
+        for _ in 0..<12 { try file.write(from: buffer) }
+        file.close()
+
+        // 保留容器和前半段可解码数据，让读取器在写入部分音频后才失败。
+        var bytes = try Data(contentsOf: source)
+        let start = try XCTUnwrap(bytes.range(of: Data("mdat".utf8))).upperBound
+        let quarter = (bytes.count - start) / 4
+        bytes.resetBytes(in: (start + 2 * quarter)..<(start + 3 * quarter))
+        try bytes.write(to: source)
+        let input = try await ASRAudio(source)
+        XCTAssertEqual(input.duration, 12, accuracy: 0.15)
+        do {
+            try await MediaTranscoder.transcodeToAAC(asset: input.asset, audio: input.track,
+                                                     to: dir.appendingPathComponent("output.m4a"))
+            XCTFail("解码失败不应把已写入的前半段当作完整音频")
+        } catch MediaKitError.exportFailed(let error) {
+            XCTAssertNotNil(error)
+        }
+    }
+
     func testCancellationRemovesOnlyNewPartialGrids() async throws {
         let dir = try makeDirectory()
         defer { try? FileManager.default.removeItem(at: dir) }
@@ -127,12 +172,13 @@ final class MediaKitTests: XCTestCase {
 }
 
 /// 使用系统编码器生成离线夹具。每一秒是一个关键帧，底部 16 行交替模拟字幕。
-func makeVideo(_ url: URL, levels: [UInt8]) async throws {
+func makeVideo(_ url: URL, levels: [UInt8], transform: CGAffineTransform = .identity) async throws {
     let writer = try AVAssetWriter(outputURL: url, fileType: .mp4)
     let input = AVAssetWriterInput(mediaType: .video, outputSettings: [
         AVVideoCodecKey: AVVideoCodecType.h264, AVVideoWidthKey: 160, AVVideoHeightKey: 96,
         AVVideoCompressionPropertiesKey: [AVVideoMaxKeyFrameIntervalKey: 1]
     ])
+    input.transform = transform
     let attributes = CVPixelBufferCreationAttributes(
         pixelFormatType: .init(rawValue: kCVPixelFormatType_32BGRA), size: .init(width: 160, height: 96)
     )

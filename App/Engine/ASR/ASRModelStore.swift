@@ -70,11 +70,8 @@ actor ASRModelStore {
         options.isExcludedFromBackup = true
         try folder.setResourceValues(options)
 
-        // 重启后，后台会话可能已有系统正在传输的文件。沿用同一个任务，避免抢写。
-        while let active = await session.allTasks.first {
-            let offset = active.taskDescription == ModelFile.model.name ? ModelFile.tokens.bytes : 0
-            progress(min(0.99, Double(offset + active.countOfBytesReceived) / Double(Self.total)))
-            try await Task.sleep(for: .milliseconds(300))
+        try await transfers.waitForExistingDownloads(in: session) { bytes in
+            progress(min(0.99, Double(bytes) / Double(Self.total)))
         }
         var finished: Int64 = 0
         for file in ModelFile.downloads {
@@ -165,7 +162,7 @@ struct ModelFile: Sendable {
 }
 
 /// URLSession 的下载委托在系统重新启动应用时也会收到通知，此时无需内存中的 continuation。
-private final class ModelTransfers: NSObject, URLSessionDownloadDelegate {
+final class ModelTransfers: NSObject, URLSessionDownloadDelegate {
     private let directory: URL
     private struct Pending {
         let continuation: CheckedContinuation<Void, Error>
@@ -173,6 +170,20 @@ private final class ModelTransfers: NSObject, URLSessionDownloadDelegate {
     }
     private let pending = Mutex<[Int: Pending]>([:])
     init(directory: URL) { self.directory = directory }
+
+    /// 系统重启应用后，旧任务已经没有原来的取消处理器。暂停时要同时停止实际传输。
+    func waitForExistingDownloads(in session: URLSession, progress: @Sendable (Int64) -> Void) async throws {
+        while let active = await session.allTasks.first as? URLSessionDownloadTask {
+            let offset = active.taskDescription == ModelFile.model.name ? ModelFile.tokens.bytes : 0
+            progress(offset + active.countOfBytesReceived)
+            do {
+                try await Task.sleep(for: .milliseconds(300))
+            } catch {
+                saveResumeData(await active.cancelByProducingResumeData(), for: active)
+                throw error
+            }
+        }
+    }
 
     func download(_ url: URL, _ file: ModelFile, session: URLSession,
                   progress: @escaping @Sendable (Int64) -> Void) async throws {
@@ -207,6 +218,12 @@ private final class ModelTransfers: NSObject, URLSessionDownloadDelegate {
         func save(to file: URL) throws { try JSONEncoder().encode(self).write(to: file, options: .atomic) }
     }
 
+    private func saveResumeData(_ data: Data?, for task: URLSessionTask) {
+        guard let data, let url = task.originalRequest?.url,
+              let file = ModelFile.downloads.first(where: { $0.name == task.taskDescription }) else { return }
+        try? Resume(url: url, data: data).save(to: directory.appending(path: file.name).appendingPathExtension("resume"))
+    }
+
     func urlSession(_ session: URLSession, downloadTask task: URLSessionDownloadTask,
                     didWriteData bytesWritten: Int64, totalBytesWritten: Int64, totalBytesExpectedToWrite: Int64) {
         let callback = pending.withLock { $0[task.taskIdentifier]?.progress }
@@ -238,10 +255,7 @@ private final class ModelTransfers: NSObject, URLSessionDownloadDelegate {
 
     func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
         guard let error else { return }
-        if let data = (error as NSError).userInfo[NSURLSessionDownloadTaskResumeData] as? Data,
-           let url = task.originalRequest?.url, let file = ModelFile.downloads.first(where: { $0.name == task.taskDescription }) {
-            try? Resume(url: url, data: data).save(to: directory.appending(path: file.name).appendingPathExtension("resume"))
-        }
+        saveResumeData((error as NSError).userInfo[NSURLSessionDownloadTaskResumeData] as? Data, for: task)
         let request = pending.withLock { $0.removeValue(forKey: task.taskIdentifier) }
         request?.continuation.resume(throwing: error)
     }

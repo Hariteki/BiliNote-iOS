@@ -131,13 +131,21 @@ actor TaskEngine {
     func enqueue(_ inputs: [String], options: NoteOptions) throws -> [UUID] {
         var added: [UUID] = []
         defer { publish() }
-        var existing = Set(jobs.filter { $0.stage != .success && $0.stage != .failed }.map(\.input))
+        var existing = Set<BiliApi.VideoKey>()
+        for job in jobs where job.stage != .success && job.stage != .failed {
+            existing.insert(BiliApi.videoKey(job.input))
+            if let info = job.info {
+                let part = BiliApi.partNumber(info.webpageUrl)
+                existing.insert(.init(id: info.bvid, part: part))
+                if info.aid > 0 { existing.insert(.init(id: "av\(info.aid)", part: part)) }
+            }
+        }
         let normalized = inputs.map(BiliApi.normalizeInputUrl)
         guard normalized.allSatisfy(BiliApi.accepts) else {
             throw BiliError.badInput("请输入 B 站视频链接、BV 号或 av 号")
         }
         for input in normalized {
-            guard existing.insert(input).inserted else { continue }
+            guard existing.insert(BiliApi.videoKey(input)).inserted else { continue }
             let job = NoteJob(input: input, options: options)
             let folder = directory(job.id)
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -173,8 +181,10 @@ actor TaskEngine {
             if FileManager.default.fileExists(atPath: artifact.path) { try FileManager.default.removeItem(at: artifact) }
         }
         if previous.interval != options.interval || previous.cols != options.cols || previous.rows != options.rows {
-            let artifact = directory(id).appending(path: "frames.json")
-            if FileManager.default.fileExists(atPath: artifact.path) { try FileManager.default.removeItem(at: artifact) }
+            for name in ["frames.json", "vision-frames.json"] {
+                let artifact = directory(id).appending(path: name)
+                if FileManager.default.fileExists(atPath: artifact.path) { try FileManager.default.removeItem(at: artifact) }
+            }
         }
         jobs[i].options = options
         checkpoint(i)
@@ -214,7 +224,9 @@ actor TaskEngine {
         var changed = jobs[i].stage != stage || jobs[i].message != message || info != nil
         if stage.active {
             if jobs[i].doneStages == nil { jobs[i].doneStages = [] }
-            if jobs[i].doneStages?.contains(stage) == false {
+            if jobs[i].doneStages?.last != stage {
+                // 转写为空会回到媒体阶段。暂停和失败时，最后一项必须是最近活动的阶段。
+                jobs[i].doneStages?.removeAll { $0 == stage }
                 jobs[i].doneStages?.append(stage)
                 changed = true
             }

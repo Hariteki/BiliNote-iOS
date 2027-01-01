@@ -7,7 +7,7 @@ struct FavoritesPage: View {
     let enqueue: ([String]) -> Void
     @State private var model: FavoriteFolders
 
-    init(tab: Binding<AppTab>, processed: Set<String>, jobs: [NoteJob] = [],
+    init(tab: Binding<AppTab>, processed: Set<String> = [], jobs: [NoteJob] = [],
          api: BiliApi = .shared, enqueue: @escaping ([String]) -> Void) {
         _tab = tab
         self.processed = processed

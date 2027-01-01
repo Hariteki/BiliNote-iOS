@@ -81,6 +81,8 @@ struct ViewPage: Decodable {
 struct VideoDetails: Codable, Sendable {
     let info: VideoInfo
     let transcript: Transcript?
+    /// 旧断点会把字幕请求失败也记作无字幕，解码旧文件时此字段为 nil。
+    var subtitleChecked: Bool? = true
 }
 
 /// fetchInfo 的返回值（对应安卓 result.info 那块）

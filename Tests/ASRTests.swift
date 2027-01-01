@@ -59,12 +59,30 @@ final class ASRTests: XCTestCase, @unchecked Sendable {
         XCTAssertEqual(history[5].url?.query, "model_id=7&task_id=a%2Bb")
     }
 
+    func testOpenAIUsesSupportedJSONFormatOnFirstAttempt() async throws {
+        let file = try makeAudio()
+        defer { try? FileManager.default.removeItem(at: file) }
+        let requests = Mutex<[URLRequest]>([])
+        let mock = ASRHTTP { request in
+            requests.withLock { $0.append(request) }
+            let form = String(decoding: request.httpBody?.prefix(500) ?? Data(), as: UTF8.self)
+            if form.contains("verbose_json") { return .init(status: 400) }
+            return .init(status: 200, data: Data(#"{"text":"hello"}"#.utf8))
+        }
+        let transcript = try await LLMASR(provider: .openAI, apiKey: "fixture", http: mock).transcribe(file)
+        let sent = requests.withLock { $0 }
+        XCTAssertEqual(sent.count, 1)
+        XCTAssertEqual(sent.first?.url?.host, "api.openai.com")
+        XCTAssertEqual(transcript.raw.source, "openai:gpt-transcribe")
+        XCTAssertEqual(transcript.fullText, "hello")
+    }
+
     func testOpenAIFallbackAndGroqAuthError() async throws {
         let file = try makeAudio()
         defer { try? FileManager.default.removeItem(at: file) }
-        let attempts = Mutex<Int>(0)
+        let attempts = Mutex<[String: Int]>([:])
         let mock = ASRHTTP { req in
-            attempts.withLock { $0 += 1 }
+            attempts.withLock { $0[req.url?.host ?? "", default: 0] += 1 }
             let form = String(decoding: req.httpBody?.prefix(500) ?? Data(), as: UTF8.self)
             guard req.value(forHTTPHeaderField: "Authorization") == "Bearer fixture" else {
                 throw ASRError("缺少认证")
@@ -82,6 +100,13 @@ final class ASRTests: XCTestCase, @unchecked Sendable {
         XCTAssertEqual(transcript.raw.source, "openai:whisper-1")
         XCTAssertEqual(transcript.segments.first?.end, 5)
         XCTAssertEqual(transcript.fullText, "hello")
+        XCTAssertEqual(attempts.withLock { $0["api.openai.com"] }, 2)
+
+        let compatible = try XCTUnwrap(URL(string: "https://compatible.invalid/v1"))
+        let other = try await LLMASR(provider: .openAI, apiKey: "fixture", baseURL: compatible, http: mock).transcribe(file)
+        XCTAssertEqual(other.raw.source, "openai:whisper-1")
+        XCTAssertEqual(attempts.withLock { $0["compatible.invalid"] }, 3)
+
         do {
             _ = try await LLMASR(provider: .groq, apiKey: "fixture", http: mock).transcribe(file)
             XCTFail("认证错误不应成功")
@@ -89,7 +114,7 @@ final class ASRTests: XCTestCase, @unchecked Sendable {
             XCTAssertFalse(error.message.contains("fixture"))
             XCTAssertTrue(error.message.contains("invalid"))
         }
-        XCTAssertEqual(attempts.withLock { $0 }, 4)
+        XCTAssertEqual(attempts.withLock { $0["api.groq.com"] }, 1)
     }
 
     func testSegmentsAndMissingResponse() throws {
@@ -118,6 +143,29 @@ final class ASRTests: XCTestCase, @unchecked Sendable {
         XCTAssertEqual(cursor, input.duration, accuracy: 0.001)
         XCTAssertGreaterThan(urls.count, 1)
         XCTAssertTrue(urls.allSatisfy { !FileManager.default.fileExists(atPath: $0.path) })
+    }
+
+    func testPausingRecoveredDownloadCancelsUnderlyingTransfer() async throws {
+        let folder = URL.temporaryDirectory.appending(path: UUID().uuidString)
+        let transfers = ModelTransfers(directory: folder)
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [PendingDownloadProtocol.self]
+        let session = URLSession(configuration: config, delegate: transfers, delegateQueue: nil)
+        defer { session.invalidateAndCancel() }
+        let active = session.downloadTask(with: try XCTUnwrap(URL(string: "https://model.invalid/model.int8.onnx")))
+        active.taskDescription = ModelFile.model.name
+        active.resume()
+        let waiting = Task {
+            try await transfers.waitForExistingDownloads(in: session) { bytes in
+                XCTAssertEqual(bytes, ModelFile.tokens.bytes)
+                withUnsafeCurrentTask { $0?.cancel() }
+            }
+        }
+        do {
+            try await waiting.value
+            XCTFail("暂停时应取消接管的任务")
+        } catch is CancellationError {}
+        XCTAssertTrue(active.state == .canceling || active.state == .completed)
     }
 
     func testModelIntegrityAndRemove() async throws {
@@ -169,4 +217,11 @@ final class ASRTests: XCTestCase, @unchecked Sendable {
         XCTAssertTrue(SenseVoiceASR.isSpeechEvent(nil))
         XCTAssertTrue(SenseVoiceASR.isSpeechEvent("<| |>"))
     }
+}
+
+private final class PendingDownloadProtocol: URLProtocol, @unchecked Sendable {
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+    override func startLoading() {}
+    override func stopLoading() {}
 }

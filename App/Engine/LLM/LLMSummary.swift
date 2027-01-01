@@ -128,7 +128,8 @@ extension LLMClient {
         try Task.checkCancellation()
         guard let directory else { return try await completion([message]) }
         let url = directory.appending(path: "draft-\(round)-\(index).json")
-        let key = try LLMRequest.json([provider.baseURL, provider.type, provider.model])
+        // 旧版草稿没有校验结束原因，无法辨别是否截断。
+        let key = try LLMRequest.json(["draft-v2", provider.baseURL, provider.type, provider.model])
         var hash = SHA256()
         hash.update(data: key)
         hash.update(data: try LLMRequest.json(message))

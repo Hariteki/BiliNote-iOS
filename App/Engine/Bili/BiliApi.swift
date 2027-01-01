@@ -85,6 +85,27 @@ struct BiliApi: Sendable {
         return bvid(url) != nil || av.first(url) != nil || isShort(url)
     }
 
+    struct VideoKey: Hashable {
+        let id: String
+        let part: Int
+    }
+
+    static func partNumber(_ url: String) -> Int {
+        max(1, page.first(url)?.groups.first.flatMap(Int.init) ?? 1)
+    }
+
+    /// 只用于比较。保留原链接以便打开和解析短链，BV 正文区分大小写。
+    static func videoKey(_ url: String) -> VideoKey {
+        let part = partNumber(url)
+        if !isShort(url) {
+            if let id = bvid(url) { return VideoKey(id: id, part: part) }
+            if let aid = av.first(url)?.groups.first.flatMap(Int.init) {
+                return VideoKey(id: "av\(aid)", part: part)
+            }
+        }
+        return VideoKey(id: url, part: part)
+    }
+
     func resolveShortUrl(_ input: String) async throws -> String {
         let url = Self.normalizeInputUrl(input)
         guard Self.isShort(url) else { return url }
@@ -114,7 +135,11 @@ struct BiliApi: Sendable {
                              desc: data.desc ?? "", owner: data.owner?.name ?? "", cover: Util.httpsUrl(data.pic),
                              duration: page?.duration ?? data.duration ?? 0, tname: data.tname ?? "",
                              webpageUrl: Self.video + bvid + (index > 0 ? "?p=\(index + 1)" : ""))
-        let subtitle = try? await fetchSubtitle(info)
+        return try await fetchDetails(info)
+    }
+
+    func fetchDetails(_ info: VideoInfo) async throws -> VideoDetails {
+        let subtitle = try await fetchSubtitle(info)
         try Task.checkCancellation()
         return VideoDetails(info: info, transcript: subtitle)
     }
@@ -136,12 +161,16 @@ struct BiliApi: Sendable {
     private func fetchSubtitle(_ info: VideoInfo) async throws -> Transcript? {
         let signed = try await query(["bvid": info.bvid, "cid": String(info.cid)])
         let response = try await get("player/wbi/v2?" + signed, referer: info.webpageUrl, as: PlayerV2Data.self)
-        guard response.code == 0,
-              let item = Self.chooseSubtitle(response.data?.subtitle?.subtitles ?? []) else { return nil }
+        // -101：未登录或登录态失效（cookie 可能已过期但仍留存）。按无字幕处理，继续走本地的语音转写。
+        if response.code == -101 { return nil }
+        let player = try response.requireData("获取字幕列表")
+        guard let item = Self.chooseSubtitle(player.subtitle?.subtitles ?? []) else { return nil }
         let url = Util.httpsUrl(item.subtitleUrl)
-        guard url.hasPrefix("https://") else { return nil }
+        guard url.hasPrefix("https://") else { throw BiliError.decode("字幕链接无效，请重试") }
         let json = try await http.getApiJson(url, headers: Self.headers(referer: info.webpageUrl), timeout: 15)
-        let lines = try BiliJSON.decode(SubtitleBody.self, from: json).body ?? []
+        guard let lines = try BiliJSON.decode(SubtitleBody.self, from: json).body else {
+            throw BiliError.decode("未收到有效的字幕内容，请重试")
+        }
         let segments = lines.compactMap { line -> Transcript.Segment? in
             let value = (line.content ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
             if value.isEmpty { return nil }

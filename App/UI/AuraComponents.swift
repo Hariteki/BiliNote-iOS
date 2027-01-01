@@ -1260,7 +1260,8 @@ extension AuraJobCard {
     }
 
     static func formatsSummary(_ options: NoteOptions) -> String {
-        options.prompt.formats.isEmpty ? "无附加格式" : options.prompt.formats.map {
+        let formats = options.effectivePrompt.formats
+        return formats.isEmpty ? "无附加格式" : formats.map {
             switch $0 {
             case "toc": "目录"
             case "link": "原片跳转"
@@ -1273,7 +1274,7 @@ extension AuraJobCard {
 
     static func optionsSummary(_ options: NoteOptions) -> String {
         var parts = [styleName(options)]
-        if options.prompt.formats.contains("screenshot") { parts.append("截图 开") }
+        if options.effectivePrompt.formats.contains("screenshot") { parts.append("截图 开") }
         parts.append(TranscriberCatalog.name(options.transcriber))
         return parts.joined(separator: " · ")
     }

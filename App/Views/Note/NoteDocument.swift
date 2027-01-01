@@ -19,6 +19,7 @@ struct NoteDocument: Sendable {
     /// 章节锚点：`id` 即对应块的 `Block.id`。
     struct Heading: Identifiable, Hashable, Sendable {
         let id: Int
+        let intentID: Int
         let level: Int
         let title: String
     }
@@ -31,7 +32,7 @@ struct NoteDocument: Sendable {
     }
 
     private(set) var blocks = [Block]()
-    /// 目录：只收录 Markdown 标题（`#` ~ `######`，按出现顺序）；代码围栏内的 `#` 不算。
+    /// 目录：只收录 Markdown 标题（ATX 和 Setext，按出现顺序）；代码围栏内的 `#` 不算。
     private(set) var outline = [Heading]()
     private(set) var screenshots = [NoteScreenshot]()
 
@@ -44,124 +45,130 @@ struct NoteDocument: Sendable {
         return outline.map { min(2, max(0, $0.level - shallowest)) }
     }
 
-    /// 分块时跳过代码示例，避免把示例中的公式、图片标记变成实际内容。
-    private static let tokens = try! NSRegularExpression(pattern:
-        #"(?ms)^ {0,3}(\x60{3,}|~{3,})[^\n]*\n.*?(?:^ {0,3}\1[ \t]*$|\z)|\x60+[^\n\x60]*\x60+|!\[([^\]\n]*)\]\(/local-img/([0-9]+)\)|(?<!\\)\$\$(.+?)(?<!\\)\$\$|\\\[(.+?)\\\]"#)
+    /// 正文、目录共用同一次 Foundation Markdown 解析。换封面、字号时只重新排版。
+    let parsed: AttributedString?
+    let source: String
+    let inlineFormulas: [String]
+    let blockFormulas: [String]
+
+    // 开闭围栏必须同字符，闭合长度可大于开启长度。反向引用保留开启长度和字符。
+    static let codePattern = #"(?ms)^ {0,3}(([`~])\2{2,}+)[^\n]*\n.*?(?:^ {0,3}\1\2*[ \t]*$|\z)|\x60+[^\n\x60]*\x60+"#
+    // 行内公式不跨行：跨行会打乱 `lines` 行号与标题的对应关系。
+    static let inlinePattern = #"(?<![\\$])\$(?![\s$])(?<inlineDollar>[^$\n]*?\S)(?<!\\)\$(?!\$)|\\\((?<inlineParen>[^\n]+?)\\\)"#
+    private static let tokens = try! NSRegularExpression(pattern: codePattern +
+        #"|!\[(?<caption>[^\]\n]*)\]\(/local-img/(?<imageID>[0-9]+)\)|(?<!\\)\$\$(?<displayDollar>.+?)(?<!\\)\$\$|\\\[(?<displayBracket>.+?)\\\]|"# + inlinePattern)
 
     init(markdown: String, directory: URL) {
-        let body = markdown.replacingOccurrences(of: #"^>\s*来源链接：[^\n]*\n*"#, with: "", options: .regularExpression)
-        var blocks = [Block]()
-        var outline = [Heading]()
+        let body = markdown.replacingOccurrences(of: "\r\n", with: "\n")
+            .replacingOccurrences(of: "\r", with: "\n")
+            .replacingOccurrences(of: #"^>\s*来源链接：[^\n]*\n*"#, with: "", options: .regularExpression)
+        var source = ""
+        var inlineFormulas = [String]()
+        var blockFormulas = [String]()
         var shots = [NoteScreenshot]()
-
-        func append(_ part: Part, heading: (level: Int, title: String)?) {
-            let id = blocks.count
-            var chapter: Heading?
-            if case .markdown = part, let heading {
-                let item = Heading(id: id, level: heading.level, title: heading.title)
-                outline.append(item)
-                chapter = item
-            }
-            blocks.append(Block(id: id, part: part, heading: chapter))
+        // 记录预处理后的行号与原文的对应关系，目录标题按解析器识别的起始行分块。
+        var lines = [""]
+        var attachments = [Int: Part]()
+        func appendText(_ text: Substring) {
+            source += text
+            let pieces = text.split(separator: "\n", omittingEmptySubsequences: false)
+            lines[lines.count - 1] += pieces[0]
+            lines.append(contentsOf: pieces.dropFirst().map(String.init))
         }
-
-        func addText(_ text: Substring) {
-            for section in Self.sections(String(text)) {
-                append(.markdown(section.source), heading: section.heading)
-            }
+        func appendAttachment(_ part: Part, language: String, index: Int) {
+            let marker = "\n\n```\(language)\n\(index)\n```\n\n"
+            source += marker
+            attachments[lines.count + 1] = part
+            lines += Array(repeating: "", count: marker.count(where: { $0 == "\n" }))
         }
 
         var cursor = body.startIndex
         for match in Self.tokens.matches(in: body, range: NSRange(body.startIndex..., in: body)) {
             guard let range = Range(match.range, in: body) else { continue }
-            if let number = Range(match.range(at: 3), in: body), let id = Int(body[number]),
-               let caption = Range(match.range(at: 2), in: body) {
-                addText(body[cursor..<range.lowerBound])
+            if let number = Range(match.range(withName: "imageID"), in: body), let id = Int(body[number]),
+               let caption = Range(match.range(withName: "caption"), in: body) {
+                appendText(body[cursor..<range.lowerBound])
                 let item = NoteScreenshot(id: id, label: caption.isEmpty ? "原片截图" : String(body[caption]),
                                           url: directory.appending(path: "images/\(id).jpg"))
-                append(.screenshot(item), heading: nil)
+                appendAttachment(.screenshot(item), language: "aurashot", index: id)
                 if !shots.contains(where: { $0.id == id }) { shots.append(item) }
-            } else if let formula = Range(match.range(at: 4), in: body) ?? Range(match.range(at: 5), in: body) {
-                addText(body[cursor..<range.lowerBound])
-                append(.formula(String(body[formula])), heading: nil)
+            } else if let formula = Range(match.range(withName: "displayDollar"), in: body)
+                        ?? Range(match.range(withName: "displayBracket"), in: body) {
+                appendText(body[cursor..<range.lowerBound])
+                let latex = String(body[formula])
+                appendAttachment(.formula(latex), language: "auramath", index: blockFormulas.count)
+                blockFormulas.append(latex.trimmingCharacters(in: .whitespacesAndNewlines))
+            } else if let formula = Range(match.range(withName: "inlineDollar"), in: body)
+                        ?? Range(match.range(withName: "inlineParen"), in: body) {
+                appendText(body[cursor..<range.lowerBound])
+                lines[lines.count - 1] += body[range]
+                source += "`AURAINLINE\(inlineFormulas.count)X`"
+                inlineFormulas.append(body[formula].trimmingCharacters(in: .whitespaces))
             } else { continue }
             cursor = range.upperBound
         }
-        addText(body[cursor...])
-        self.blocks = blocks
-        self.outline = outline
+        appendText(body[cursor...])
         self.screenshots = shots
-    }
+        self.inlineFormulas = inlineFormulas
+        self.blockFormulas = blockFormulas
+        self.source = body
+        let options = AttributedString.MarkdownParsingOptions(interpretedSyntax: .full, appliesSourcePositionAttributes: true)
+        parsed = source.isEmpty ? nil : try? AttributedString(markdown: source, options: options)
 
-    // MARK: - 按标题行切分章节
-
-    private static let atxHeading = try! NSRegularExpression(pattern: #"^ {0,3}(#{1,6})(?:[ \t]+(.*?))?[ \t]*$"#)
-
-    /// 把一段 Markdown 按 ATX 标题行切成章节块；围栏代码块内部的 `#` 不切分。
-    /// 每段若以标题行开头则带 `heading`，否则是序言或上一块被公式/截图切开后的续段。
-    static func sections(_ text: String) -> [(source: String, heading: (level: Int, title: String)?)] {
-        var result: [(source: String, heading: (level: Int, title: String)?)] = []
-        var lines: [String] = []
-        var chapter: (level: Int, title: String)?
-        var fence: (mark: Character, length: Int)?
-
-        func flush() {
-            defer { lines = []; chapter = nil }
-            guard !lines.isEmpty else { return }
-            let source = lines.joined(separator: "\n").trimmingCharacters(in: .newlines)
-            guard !source.trimmingCharacters(in: .whitespaces).isEmpty else { return }
-            result.append((source, chapter))
-        }
-
-        for raw in text.split(separator: "\n", omittingEmptySubsequences: false).map(String.init) {
-            let leading = raw.prefix(while: { $0 == " " }).count
-            let candidate = leading <= 3 ? String(raw.dropFirst(leading)) : nil
-
-            if let open = fence {
-                // 闭合围栏：同字符、长度不小于开启围栏、其后只有空白
-                if let candidate, candidate.first == open.mark {
-                    let marks = candidate.prefix(while: { $0 == open.mark })
-                    let rest = candidate.dropFirst(marks.count)
-                    if marks.count >= open.length, rest.allSatisfy({ $0 == " " || $0 == "\t" }) {
-                        fence = nil
-                    }
+        var headings = [Int: (intentID: Int, level: Int, title: String)]()
+        if let parsed {
+            var lastID: Int?
+            var startLine = 0
+            for run in parsed.runs {
+                guard let components = run.presentationIntent?.components, components.count == 1,
+                      let first = components.first, case .header(let level) = first.kind else { continue }
+                if first.identity != lastID {
+                    guard let line = run.markdownSourcePosition?.startLine else { continue }
+                    startLine = line
+                    lastID = first.identity
+                    headings[line] = (first.identity, level, "")
                 }
-                lines.append(raw)
-                continue
-            }
-
-            if let candidate, let first = candidate.first, first == "`" || first == "~" {
-                let marks = candidate.prefix(while: { $0 == first })
-                if marks.count >= 3 {
-                    fence = (first, marks.count)
-                    lines.append(raw)
-                    continue
+                let text = String(parsed[run.range].characters)
+                if run.inlinePresentationIntent?.contains(.code) == true, let i = Self.inlineFormulaIndex(text),
+                   inlineFormulas.indices.contains(i) {
+                    headings[startLine]?.title += inlineFormulas[i]
+                } else {
+                    headings[startLine]?.title += text
                 }
             }
-
-            if let candidate, let parsed = headingLine(candidate) {
-                flush()
-                chapter = parsed
-                lines = [raw]
-                continue
-            }
-            lines.append(raw)
         }
-        flush()
-        return result
+
+        var blocks = [Block]()
+        var chapter: Heading?
+        var start = 0
+        func flush(to end: Int) {
+            let text = lines[start..<end].joined(separator: "\n").trimmingCharacters(in: .newlines)
+            if !text.trimmingCharacters(in: .whitespaces).isEmpty {
+                blocks.append(Block(id: blocks.count, part: .markdown(text), heading: chapter))
+            }
+            chapter = nil
+        }
+        for i in lines.indices {
+            if let part = attachments[i + 1] {
+                flush(to: i)
+                blocks.append(Block(id: blocks.count, part: part, heading: nil))
+                start = i + 1
+            } else if let item = headings[i + 1] {
+                flush(to: i)
+                chapter = Heading(id: blocks.count, intentID: item.intentID, level: item.level, title: item.title)
+                start = i
+            }
+        }
+        flush(to: lines.count)
+        self.blocks = blocks
+        self.outline = blocks.compactMap(\.heading)
     }
 
-    /// 解析 ATX 标题行（入参已去掉至多 3 个前导空格）；闭合的 `###` 序列会被去掉。
-    private static func headingLine(_ candidate: String) -> (level: Int, title: String)? {
-        let ns = candidate as NSString
-        guard let match = atxHeading.firstMatch(in: candidate, range: NSRange(location: 0, length: ns.length)) else { return nil }
-        let level = ns.substring(with: match.range(at: 1)).count
-        guard match.range(at: 2).location != NSNotFound else { return nil }
-        var title = ns.substring(with: match.range(at: 2))
-        title = title.replacingOccurrences(of: #"[ \t]+#+[ \t]*$"#, with: "", options: .regularExpression)
-            .trimmingCharacters(in: .whitespaces)
-        guard !title.isEmpty else { return nil }
-        return (level, title)
+    static func inlineFormulaIndex(_ text: String) -> Int? {
+        guard text.hasPrefix("AURAINLINE"), text.hasSuffix("X") else { return nil }
+        let digits = text.dropFirst("AURAINLINE".count).dropLast()
+        guard !digits.isEmpty, digits.allSatisfy(\.isNumber) else { return nil }
+        return Int(digits)
     }
 
     /// 只在分享或复制时嵌入原片截图，导出的 Markdown 离开应用后仍可独立打开。
@@ -170,9 +177,9 @@ struct NoteDocument: Sendable {
         var cursor = markdown.startIndex
         for match in tokens.matches(in: markdown, range: NSRange(markdown.startIndex..., in: markdown)) {
             try Task.checkCancellation()
-            guard let number = Range(match.range(at: 3), in: markdown), let id = Int(markdown[number]),
+            guard let number = Range(match.range(withName: "imageID"), in: markdown), let id = Int(markdown[number]),
                   let range = Range(match.range, in: markdown),
-                  let label = Range(match.range(at: 2), in: markdown) else { continue }
+                  let label = Range(match.range(withName: "caption"), in: markdown) else { continue }
             result += markdown[cursor..<range.lowerBound]
             if let data = try? Data(contentsOf: directory.appending(path: "images/\(id).jpg")) {
                 result += "![\(markdown[label])](data:image/jpeg;base64,\(data.base64EncodedString()))"

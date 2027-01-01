@@ -49,8 +49,7 @@ struct RootView: View {
                 NotesPage(tab: $tab, openedNote: $openedNote)
             }
             Tab("收藏", systemImage: "bookmark", value: AppTab.favorites) {
-                FavoritesPage(tab: $tab, processed: Set(library.jobs.filter { $0.stage == .success }.compactMap { $0.info?.bvid }),
-                              jobs: library.jobs) { inputs in
+                FavoritesPage(tab: $tab, jobs: library.jobs) { inputs in
                     Task {
                         let outcome = await library.addAndStart(inputs, options: settings.options)
                         if outcome != .failed { tab = .create }

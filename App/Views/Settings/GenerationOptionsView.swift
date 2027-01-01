@@ -19,17 +19,22 @@ struct GenerationOptionsView: View {
         Section {
             ForEach(formats, id: \.0) { id, title in
                 Toggle(title, isOn: Binding(
-                    get: { options.prompt.formats.contains(id) },
+                    get: { options.effectivePrompt.formats.contains(id) },
                     set: { selected in
                         options.prompt.formats.removeAll { $0 == id }
                         if selected { options.prompt.formats.append(id) }
                     }
                 ))
+                .disabled(id == "screenshot" && options.provider.textOnly == true)
             }
         } header: {
             Text("笔记内容")
         } footer: {
-            Text("开启原片截图会下载视频，并将抽取的画面发给笔记模型。没有字幕或语音时，也会尝试用画面生成笔记。")
+            if options.provider.textOnly == true {
+                Text("当前模型仅使用文本，原片截图与画面分析已停用。")
+            } else {
+                Text("开启原片截图会下载视频，并将抽取的画面发给笔记模型。没有字幕或语音时，也会尝试用画面生成笔记。")
+            }
         }
 
         Section {
@@ -41,5 +46,6 @@ struct GenerationOptionsView: View {
         } footer: {
             Text("每张拼图最多包含 \(options.cols * options.rows) 帧。长视频会自动加大采样间隔。")
         }
+        .disabled(options.provider.textOnly == true)
     }
 }

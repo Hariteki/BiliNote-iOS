@@ -116,6 +116,32 @@ final class LLMTests: XCTestCase {
         XCTAssertEqual(afterChange, requests.count + 1)
     }
 
+    func testIncompleteResponseDoesNotBecomeAReusableDraft() async throws {
+        let server = ModelServer([
+            (200, #"{"choices":[{"finish_reason":"length","message":{"content":"第一步需要先把"}}]}"#),
+            (200, #"{"choices":[{"finish_reason":"content_filter","message":{"content":"部分正文"}}]}"#),
+            (200, #"{"choices":[{"finish_reason":"stop","message":{"content":"完整笔记"}}]}"#)
+        ])
+        let llm = client(server)
+        let dir = try directory()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        for reason in ["长度上限", "过滤"] {
+            do {
+                _ = try await llm.summarize(info: info, transcript: input("字幕"), draftDirectory: dir)
+                XCTFail("不完整的回答不得发布")
+            } catch let error as LLMError {
+                XCTAssertTrue(error.message.contains(reason))
+            }
+            XCTAssertTrue(try FileManager.default.contentsOfDirectory(atPath: dir.path).isEmpty)
+        }
+        for _ in 0..<2 {
+            let text = try await llm.summarize(info: info, transcript: input("字幕"), draftDirectory: dir)
+            XCTAssertEqual(text, "完整笔记")
+        }
+        let count = await server.requests.count
+        XCTAssertEqual(count, 3)
+    }
+
     func testImageCapsAndMultiRoundMerge() async throws {
         let dir = try directory()
         defer { try? FileManager.default.removeItem(at: dir) }
@@ -195,7 +221,7 @@ final class LLMTests: XCTestCase {
             XCTFail("应取消")
         } catch is CancellationError {}
         do {
-            _ = try await llm.visionModels()
+            _ = try await llm.availableModels()
             XCTFail("错误的密钥不能返回预设列表")
         } catch let error as LLMError {
             XCTAssertEqual(error.status, 401)
@@ -213,10 +239,10 @@ final class LLMTests: XCTestCase {
             (200, #"{"choices":[{"message":{"content":"OK"}}]}"#)
         ])
         let llm = client(server, type: "groq")
-        let models = try await llm.visionModels()
+        let models = try await llm.availableModels()
         XCTAssertEqual(models, ["custom", "scout"])
         try await llm.testConnection()
-        try await llm.probeVision()
+        try await llm.verifyModel()
         do {
             try await llm.probeVision()
             XCTFail("未识别测试图颜色")
@@ -232,6 +258,29 @@ final class LLMTests: XCTestCase {
         let bitmap = try XCTUnwrap(CGImageSourceCreateImageAtIndex(source, 0, nil))
         XCTAssertEqual(bitmap.width, 64)
         XCTAssertEqual(bitmap.height, 64)
+    }
+
+    func testTextOnlyModelUsesTextForVerificationAndKeepsScreenshotPreference() async throws {
+        let legacy = Data(#"{"baseURL":"https://example.invalid","type":"custom","model":"demo"}"#.utf8)
+        var options = NoteOptions()
+        options.provider = try JSONDecoder().decode(LLMProvider.self, from: legacy)
+        options.prompt.formats = ["screenshot", "toc"]
+        XCTAssertEqual(options.effectivePrompt.formats, ["screenshot", "toc"])
+        options.provider.textOnly = true
+        let saved = try JSONDecoder().decode(NoteOptions.self, from: JSONEncoder().encode(options))
+        XCTAssertEqual(saved.effectivePrompt.formats, ["toc"])
+        XCTAssertEqual(saved.prompt.formats, ["screenshot", "toc"])
+        let server = ModelServer([
+            (200, #"{"data":[{"id":"demo","input_modalities":["text"]},{"id":"audio","modalities":["audio"]},"whisper-1","chat"]}"#),
+            (200, #"{"choices":[{"message":{"content":"ok"}}]}"#)
+        ])
+        let llm = LLMClient(provider: saved.provider, apiKey: { "test" }, send: { try await server.send($0) })
+        let models = try await llm.availableModels()
+        XCTAssertEqual(models, ["demo", "chat"])
+        try await llm.verifyModel()
+        let requests = await server.requests
+        XCTAssertEqual(requests.count, 2)
+        XCTAssertEqual(try messages(XCTUnwrap(requests.last))[0]["content"] as? String, "ping")
     }
 
     func testChatRetrievalAndHistory() async throws {

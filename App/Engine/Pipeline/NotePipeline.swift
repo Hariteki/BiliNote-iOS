@@ -87,9 +87,10 @@ struct NotePipeline: Sendable {
         catch MediaKitError.noAudioTrack { return Speech(noAudio: true) }
     }
 
-    private func frames(from video: URL) async throws -> [URL] {
+    private func frames(from video: URL, visionOnly: Bool) async throws -> [URL] {
         let directory = folder.appending(path: "frames")
-        if let names: [String] = read("frames.json"), !names.isEmpty {
+        let index = visionOnly ? "vision-frames.json" : "frames.json"
+        if let names: [String] = read(index), !names.isEmpty {
             let urls = names.map { directory.appending(path: $0) }
             if urls.allSatisfy({ FileManager.default.fileExists(atPath: $0.path) }) { return urls }
         }
@@ -97,10 +98,10 @@ struct NotePipeline: Sendable {
         let progress = tick(.downloading, "正在提取关键画面", 0.6, 0.7)
         await report(.downloading, 0.6, "正在提取关键画面", nil)
         let urls = try await MediaKit.extractFrames(from: video, into: directory, intervalSec: options.interval,
-                                                    cols: options.cols, rows: options.rows) { done, count in
+                                                    cols: options.cols, rows: options.rows, visionOnly: visionOnly) { done, count in
             progress(Double(done) / Double(max(count, 1)))
         }
-        try save(urls.map(\.lastPathComponent), "frames.json")
+        try save(urls.map(\.lastPathComponent), index)
         return urls
     }
 
@@ -109,12 +110,21 @@ struct NotePipeline: Sendable {
         let note = folder.appending(path: "note.md")
         let video = folder.appending(path: "video.mp4")
         let audio = folder.appending(path: "audio.m4a")
-        let wantsImages = job.options.prompt.formats.contains("screenshot")
+        let prompt = job.options.effectivePrompt
+        let wantsImages = prompt.formats.contains("screenshot")
         try Task.checkCancellation()
         await report(.parsing, 0.01, "正在解析视频与字幕", nil)
         let details: VideoDetails
-        if let cached: VideoDetails = read("details.json") { details = cached }
-        else {
+        if let cached: VideoDetails = read("details.json") {
+            // 旧版本无法区分无字幕与请求失败。仅未完成转写的任务需复查，并沿用原分 P 的 CID。
+            if cached.transcript == nil, cached.subtitleChecked != true, !fm.fileExists(atPath: note.path),
+               (read("speech.json") as Speech?) == nil {
+                details = try await api.fetchDetails(cached.info)
+                try save(details, "details.json")
+            } else {
+                details = cached
+            }
+        } else {
             details = try await api.fetchInfo(job.input)
             try save(details, "details.json")
         }
@@ -138,6 +148,9 @@ struct NotePipeline: Sendable {
             !$0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         } ?? false
         let visionOnly = !hasSegments && (voice.transcript?.fullText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ?? true)
+        if visionOnly && job.options.provider.textOnly == true {
+            throw BiliError.badInput("没有可用的字幕或语音。请在设置中选择支持图片的模型，再到任务选项中点“使用当前模型与转写设置”后重试。")
+        }
         if visionOnly && !fm.fileExists(atPath: video.path) {
             let message = voice.noAudio ? "视频没有音轨，正在下载画面" : "未识别到语音，正在下载画面"
             await report(.downloading, 0.54, message, nil)
@@ -152,11 +165,11 @@ struct NotePipeline: Sendable {
         }
         let hasVideo = fm.fileExists(atPath: video.path)
         var images: [URL] = []
-        if (wantsImages || visionOnly) && hasVideo { images = try await frames(from: video) }
+        if (wantsImages || visionOnly) && hasVideo { images = try await frames(from: video, visionOnly: visionOnly) }
         try Task.checkCancellation()
         await report(.summarizing, 0.71, "正在整理笔记", nil)
         let draft = try await client.summarize(info: info, transcript: voice.transcript, images: images,
-            options: job.options.prompt, draftDirectory: folder.appending(path: "drafts")) { value, message in
+            options: prompt, draftDirectory: folder.appending(path: "drafts")) { value, message in
             await report(.summarizing, 0.71 + value * 0.24, message, nil)
         }
         await report(.saving, 0.96, "正在保存笔记", nil)

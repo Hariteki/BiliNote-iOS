@@ -331,7 +331,6 @@ struct NoteCard: View {
 /// 笔记详情加载壳：读取 note.md 与 speech.json 后渲染 NotePage。
 struct SavedNote: View {
     let job: NoteJob
-    @Environment(AppSettings.self) private var settings
     @Environment(NoteLibrary.self) private var library
     @Environment(\.dismiss) private var dismiss
     @State private var text: String?
@@ -344,7 +343,7 @@ struct SavedNote: View {
             if let text, let info = job.info {
                 NotePage(directory: job.directory, info: info, markdown: text,
                          transcript: speech?.transcript, noAudio: speech?.noAudio ?? false,
-                         provider: settings.options.provider, created: job.created,
+                         provider: job.options.provider, created: job.created,
                          styleID: job.options.prompt.style,
                          onDelete: {
                              library.remove([job.id])

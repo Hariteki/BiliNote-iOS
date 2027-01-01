@@ -47,6 +47,7 @@ enum MediaTranscoder {
         guard reader.canAdd(output) else { throw MediaKitError.cannotExport }
         // 直通模式（outputSettings nil）写 mp4/m4a 必须提供格式提示，否则容器不认
         let input = AVAssetWriterInput(mediaType: mediaType, outputSettings: nil, sourceFormatHint: format)
+        if mediaType == .video { input.transform = try await track.load(.preferredTransform) }
         guard writer.canAdd(input) else { throw MediaKitError.cannotExport }
         reader.add(output)
         writer.add(input)
@@ -196,6 +197,12 @@ enum MediaTranscoder {
                             }
                             if reports { report(sample) }
                         } else {
+                            // 读失败也会返回 nil。只有其它轨道仍在读取时，才允许 reader 保持 reading。
+                            let status = reader.status
+                            guard status == .completed || (status == .reading && remaining > 1) else {
+                                abort()
+                                return
+                            }
                             input.markAsFinished()
                             remaining -= 1
                             if remaining == 0 { complete() }

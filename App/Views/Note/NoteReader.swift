@@ -185,14 +185,13 @@ struct NoteReaderContent {
 }
 
 struct NoteReaderInput {
-    let markdown: String
+    let document: NoteDocument
     let info: VideoInfo
     let directory: URL
     let noAudio: Bool
     let provider: LLMProvider
     let created: Date?
     let styleID: String?
-    let screenshots: [NoteScreenshot]
     let width: CGFloat
     let base: CGFloat
     let scheme: ColorScheme
@@ -202,14 +201,13 @@ struct NoteReaderInput {
 // MARK: - 页面
 
 struct NoteReaderView: View {
-    let markdown: String
+    let document: NoteDocument
     let info: VideoInfo
     let directory: URL
     let noAudio: Bool
     let provider: LLMProvider
     let created: Date?
     let styleID: String?
-    let screenshots: [NoteScreenshot]
     let jumpRequest: NoteJumpRequest?
     @Binding var preview: NoteScreenshot?
 
@@ -238,19 +236,18 @@ struct NoteReaderView: View {
         let model: String
         let styleID: String?
         let created: Double?
-        let screenshotCount: Int
     }
 
     var body: some View {
         GeometryReader { geo in
             let width = max(1, geo.size.width - AuraSpace.page * 2)
-            let key = BuildKey(markdown: markdown, width: Int(width.rounded()),
+            let key = BuildKey(markdown: document.source, width: Int(width.rounded()),
                                baseTenths: Int((base * 10).rounded()),
                                dark: scheme == .dark, coverRevision: coverRevision,
                                directory: directory.path, title: info.title, owner: info.owner,
                                duration: info.duration, webpageUrl: info.webpageUrl, coverURL: info.cover,
                                noAudio: noAudio, model: provider.model, styleID: styleID,
-                               created: created?.timeIntervalSince1970, screenshotCount: screenshots.count)
+                               created: created?.timeIntervalSince1970)
             Group {
                 if let content, renderedWidth == key.width {
                     NoteReaderTextView(
@@ -262,7 +259,7 @@ struct NoteReaderView: View {
                             if let url = URL(string: info.webpageUrl), url.scheme == "https" { openURL(url) }
                         },
                         onOpenShot: { id in
-                            if let item = screenshots.first(where: { $0.id == id }) {
+                            if let item = document.screenshots.first(where: { $0.id == id }) {
                                 preview = item
                             } else {
                                 preview = NoteScreenshot(id: id, label: "原片截图",
@@ -276,8 +273,8 @@ struct NoteReaderView: View {
             }
             .task(id: key) {
                 let built = NoteReaderBuilder.make(NoteReaderInput(
-                    markdown: markdown, info: info, directory: directory, noAudio: noAudio,
-                    provider: provider, created: created, styleID: styleID, screenshots: screenshots,
+                    document: document, info: info, directory: directory, noAudio: noAudio,
+                    provider: provider, created: created, styleID: styleID,
                     width: CGFloat(key.width), base: CGFloat(key.baseTenths) / 10,
                     scheme: key.dark ? .dark : .light, cover: cover))
                 content = built
@@ -436,8 +433,8 @@ enum NoteReaderBuilder {
         let width = max(1, input.width)
         let base = input.base
         let output = NSMutableAttributedString()
-        var headingRanges: [NSRange] = []
-        let prepared = preprocess(input.markdown)
+        var rangesByIntent = [Int: NSRange]()
+        let prepared = input.document
 
         appendHero(to: output, input: input, width: width, palette: palette)
         appendPlain(to: output, text: input.info.title, font: .systemFont(ofSize: 22, weight: .semibold),
@@ -454,12 +451,11 @@ enum NoteReaderBuilder {
             appendNoAudioBanner(to: output, before: 16, palette: palette)
         }
 
-        let options = AttributedString.MarkdownParsingOptions(interpretedSyntax: .full)
-        if let parsed = try? AttributedString(markdown: prepared.source, options: options) {
+        if let parsed = prepared.parsed {
             appendBody(to: output, parsed: parsed, prepared: prepared, input: input,
-                       width: width, palette: palette, headingRanges: &headingRanges)
+                       width: width, palette: palette, rangesByIntent: &rangesByIntent)
         } else {
-            appendPlain(to: output, text: input.markdown, font: .systemFont(ofSize: base),
+            appendPlain(to: output, text: prepared.source, font: .systemFont(ofSize: base),
                         color: palette.ink, lineSpacing: base * 0.42, before: 16)
         }
 
@@ -478,6 +474,8 @@ enum NoteReaderBuilder {
         if output.string.hasSuffix("\n") {
             output.deleteCharacters(in: NSRange(location: output.length - 1, length: 1))
         }
+        // 由同一个解析节点定位，任何单个标题缺少范围都不会挤偏后续章节。
+        let headingRanges = prepared.outline.map { rangesByIntent[$0.intentID] ?? NSRange(location: NSNotFound, length: 0) }
         return NoteReaderContent(attributed: output, headingRanges: headingRanges,
                                  accentColor: palette.accent)
     }
@@ -624,8 +622,8 @@ enum NoteReaderBuilder {
 
     @MainActor
     private static func appendBody(to output: NSMutableAttributedString, parsed: AttributedString,
-                                   prepared: Prepared, input: NoteReaderInput, width: CGFloat,
-                                   palette: Palette, headingRanges: inout [NSRange]) {
+                                   prepared: NoteDocument, input: NoteReaderInput, width: CGFloat,
+                                   palette: Palette, rangesByIntent: inout [Int: NSRange]) {
         var blocks = [Block]()
         for run in parsed.runs {
             let text = String(parsed[run.range].characters)
@@ -734,7 +732,7 @@ enum NoteReaderBuilder {
                                 style: style, baseIsBold: weights[index] == .bold, palette: palette,
                                 prepared: prepared, scheme: scheme)
                 let length = max(0, output.length - start - 1)
-                headingRanges.append(NSRange(location: start, length: length))
+                rangesByIntent[block.key] = NSRange(location: start, length: length)
             case .paragraph:
                 let font = UIFont.systemFont(ofSize: base)
                 let style = paragraphStyle(lineSpacing: base * 0.42, before: gap)
@@ -832,7 +830,7 @@ enum NoteReaderBuilder {
                                          palette: Palette) {
         let raw = block.pieces.map(\.text).joined().trimmingCharacters(in: .whitespacesAndNewlines)
         let id = Int(raw) ?? -1
-        let item = input.screenshots.first(where: { $0.id == id })
+        let item = input.document.screenshots.first(where: { $0.id == id })
         let url = item?.url ?? input.directory.appending(path: "images/\(id).jpg")
         let style = paragraphStyle(lineSpacing: 0, before: gap)
         let imageHeight = max(1, width * 9 / 16)
@@ -1147,7 +1145,7 @@ enum NoteReaderBuilder {
     @MainActor
     private static func appendParagraph(to output: NSMutableAttributedString, pieces: [Piece], font: UIFont,
                                         color: UIColor, style: NSParagraphStyle, baseIsBold: Bool = false,
-                                        palette: Palette, prepared: Prepared, scheme: ColorScheme) {
+                                        palette: Palette, prepared: NoteDocument, scheme: ColorScheme) {
         for piece in pieces {
             appendPiece(to: output, piece: piece, baseFont: font, color: color, style: style,
                         baseIsBold: baseIsBold, palette: palette, prepared: prepared, scheme: scheme)
@@ -1159,8 +1157,8 @@ enum NoteReaderBuilder {
     @MainActor
     private static func appendPiece(to output: NSMutableAttributedString, piece: Piece, baseFont: UIFont,
                                     color: UIColor, style: NSParagraphStyle, baseIsBold: Bool,
-                                    palette: Palette, prepared: Prepared, scheme: ColorScheme) {
-        if piece.code, let index = inlineFormulaIndex(piece.text), index < prepared.inlineFormulas.count {
+                                    palette: Palette, prepared: NoteDocument, scheme: ColorScheme) {
+        if piece.code, let index = NoteDocument.inlineFormulaIndex(piece.text), index < prepared.inlineFormulas.count {
             let latex = prepared.inlineFormulas[index]
             if let rendered = FormulaImageRenderer.render(latex, fontSize: baseFont.pointSize, scheme: scheme,
                                                           mode: .text, color: color) {
@@ -1184,17 +1182,10 @@ enum NoteReaderBuilder {
                                  baseIsBold: baseIsBold, palette: palette))
     }
 
-    private static func inlineFormulaIndex(_ text: String) -> Int? {
-        guard text.hasPrefix("AURAINLINE"), text.hasSuffix("X") else { return nil }
-        let digits = text.dropFirst("AURAINLINE".count).dropLast()
-        guard !digits.isEmpty, digits.allSatisfy(\.isNumber) else { return nil }
-        return Int(digits)
-    }
-
     @MainActor
     private static func appendListItem(to output: NSMutableAttributedString, block: Block, ordered: Bool,
                                        depth: Int, gap: CGFloat, base: CGFloat, palette: Palette,
-                                       prepared: Prepared, scheme: ColorScheme) {
+                                       prepared: NoteDocument, scheme: ColorScheme) {
         let indent = CGFloat(depth) * 20
         let contentIndent = indent + 24
         let style = NSMutableParagraphStyle()
@@ -1262,7 +1253,7 @@ enum NoteReaderBuilder {
     private static func appendTableCell(to output: NSMutableAttributedString, pieces: [Piece], table: NSTextTable,
                                         alignments: [NSTextAlignment], isHeader: Bool, row: Int, column: Int,
                                         base: CGFloat, palette: Palette,
-                                        prepared: Prepared, scheme: ColorScheme) {
+                                        prepared: NoteDocument, scheme: ColorScheme) {
         let cell = NSTextTableBlock(table: table, startingRow: row, rowSpan: 1,
                                     startingColumn: column, columnSpan: 1)
         cell.backgroundColor = isHeader ? palette.sunken
@@ -1317,46 +1308,5 @@ enum NoteReaderBuilder {
         attributes[.font] = font
         attributes[.foregroundColor] = foreground
         return NSAttributedString(string: piece.text, attributes: attributes)
-    }
-
-    // MARK: - 预处理：公式 → 占位块 / 占位行内公式，本地截图 → 占位块
-
-    private struct Prepared {
-        let source: String
-        let inlineFormulas: [String]
-        let blockFormulas: [String]
-    }
-
-    private static let tokenRegex = try! NSRegularExpression(pattern:
-        #"(?ms)^ {0,3}(\x60{3,}|~{3,})[^\n]*\n.*?(?:^ {0,3}\1[ \t]*$|\z)|\x60+[^\n\x60]*\x60+|!\[([^\]\n]*)\]\(/local-img/([0-9]+)\)|(?<!\\)\$\$(.+?)(?<!\\)\$\$|\\\[(.+?)\\\]|(?<![\\$])\$(?![\s$])([^$\n]*?\S)(?<!\\)\$(?!\$)|\\\((.+?)\\\)"#)
-
-    private static func preprocess(_ markdown: String) -> Prepared {
-        let body = markdown.replacingOccurrences(of: #"^>\s*来源链接：[^\n]*\n*"#, with: "", options: .regularExpression)
-        var output = ""
-        var inlineFormulas: [String] = []
-        var blockFormulas: [String] = []
-        var cursor = body.startIndex
-        for match in tokenRegex.matches(in: body, range: NSRange(body.startIndex..., in: body)) {
-            guard let range = Range(match.range, in: body) else { continue }
-            output += body[cursor..<range.lowerBound]
-            cursor = range.upperBound
-            if let idRange = Range(match.range(at: 3), in: body) {
-                output += "\n\n```aurashot\n\(body[idRange])\n```\n\n"
-            } else if let formula = Range(match.range(at: 4), in: body) ?? Range(match.range(at: 5), in: body) {
-                let latex = body[formula].trimmingCharacters(in: .whitespacesAndNewlines)
-                let index = blockFormulas.count
-                blockFormulas.append(latex)
-                output += "\n\n```auramath\n\(index)\n```\n\n"
-            } else if let formula = Range(match.range(at: 6), in: body) ?? Range(match.range(at: 7), in: body) {
-                let latex = String(body[formula]).trimmingCharacters(in: .whitespaces)
-                let index = inlineFormulas.count
-                inlineFormulas.append(latex)
-                output += "`AURAINLINE\(index)X`"
-            } else {
-                output += body[range]
-            }
-        }
-        output += body[cursor...]
-        return Prepared(source: output, inlineFormulas: inlineFormulas, blockFormulas: blockFormulas)
     }
 }

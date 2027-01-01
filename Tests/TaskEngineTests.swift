@@ -31,6 +31,31 @@ final class TaskEngineTests: XCTestCase, @unchecked Sendable {
         XCTAssertTrue(duplicates.isEmpty)
     }
 
+    func testRevisitedMediaStageAndFrameIndexes() async throws {
+        let engine = TaskEngine(root: folder) { _, _, report in
+            await report(.downloading, 0.23, "下载音频", nil)
+            await report(.transcribing, 0.3, "转写", nil)
+            await report(.downloading, 0.54, "下载画面", nil)
+            throw BiliError.network("下载画面失败")
+        }
+        let ids = try await engine.enqueue(["av1"], options: .init())
+        await engine.schedule(Set(ids))
+        await engine.drain()
+        let jobs = await engine.snapshot()
+        let job = try XCTUnwrap(jobs.first)
+        XCTAssertEqual(job.stage, .failed)
+        XCTAssertEqual(job.doneStages, [.transcribing, .downloading])
+        XCTAssertEqual(JobVisuals.stepStates(for: job)[1], .failed)
+
+        let dir = folder.appending(path: job.id.uuidString)
+        let indexes = ["frames.json", "vision-frames.json"].map { dir.appending(path: $0) }
+        for index in indexes { try Data("[]".utf8).write(to: index) }
+        var options = job.options
+        options.interval += 1
+        try await engine.edit(job.id, options: options)
+        for index in indexes { XCTAssertFalse(FileManager.default.fileExists(atPath: index.path)) }
+    }
+
     func testSerialQueuePauseResumeAndDeletion() async throws {
         let events = Mutex<[String]>([])
         let engine = TaskEngine(root: folder) { job, _, report in
@@ -125,6 +150,41 @@ final class TaskEngineTests: XCTestCase, @unchecked Sendable {
         XCTAssertEqual(original.transcript?.fullText, "这是字幕")
     }
 
+    func testTextOnlyDoesNotSendFramesOrAttemptVisionFallback() async throws {
+        var options = NoteOptions()
+        options.provider = LLMProvider(baseURL: "https://model.invalid/v1", model: "text", textOnly: true)
+        options.prompt.formats = ["screenshot"]
+        let job = NoteJob(input: "av3", options: options)
+        let info = VideoInfo(bvid: "BV1GJ411x7h7", aid: 3, cid: 42, title: "样片", desc: "", owner: "",
+                             cover: "", duration: 3, tname: "", webpageUrl: "https://www.bilibili.com/video/av3")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let details = folder.appending(path: "details.json")
+        try JSONEncoder().encode(VideoDetails(info: info, transcript: nil)).write(to: details)
+        let speech = folder.appending(path: "speech.json")
+        try JSONEncoder().encode(NotePipeline.Speech(noAudio: true)).write(to: speech)
+        let llm = LLMClient(provider: options.provider, apiKey: { "test" }, send: { request in
+            let body = String(decoding: try XCTUnwrap(request.httpBody), as: UTF8.self)
+            XCTAssertTrue(body.contains("文字原文"))
+            XCTAssertFalse(body.contains("image_url"))
+            XCTAssertFalse(body.contains("Screenshot-"))
+            return (Data(#"{"choices":[{"message":{"content":"笔记"}}]}"#.utf8),
+                    HTTPURLResponse(url: try XCTUnwrap(request.url), statusCode: 200, httpVersion: nil, headerFields: nil)!)
+        })
+        let pipeline = NotePipeline(job: job, folder: folder, client: llm) { stage, _, _, _ in
+            XCTAssertNotEqual(stage, .downloading)
+        }
+        do {
+            try await pipeline.process()
+            XCTFail("没有文字输入时应明确提示切换模型")
+        } catch BiliError.badInput(let message) {
+            XCTAssertTrue(message.contains("支持图片"))
+        }
+        let subtitle = Transcript.recognized([.init(start: 0, end: 3, text: "文字原文")], language: "zh", source: "test")
+        try JSONEncoder().encode(NotePipeline.Speech(transcript: subtitle)).write(to: speech)
+        try await pipeline.process()
+        XCTAssertTrue(FileManager.default.fileExists(atPath: folder.appending(path: "note.md").path))
+    }
+
     func testSilentVideoUsesFramesAndKeepsScreenshotAfterCleanup() async throws {
         var options = NoteOptions()
         options.provider = LLMProvider(baseURL: "https://model.invalid/v1", model: "offline")
@@ -153,6 +213,18 @@ final class TaskEngineTests: XCTestCase, @unchecked Sendable {
         XCTAssertFalse(FileManager.default.fileExists(atPath: folder.appending(path: "video.mp4").path))
         let exported = try await NoteDocument.portable(markdown: text, directory: folder)
         XCTAssertTrue(exported.contains("data:image/jpeg;base64,"))
+    }
+
+    func testVisionOnlyComparesBurnedInCaptionsSeparately() async throws {
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let video = folder.appending(path: "captions.mp4")
+        // 三帧背景一致，仅中间一帧底部字幕条不同。
+        try await makeVideo(video, levels: [80, 80, 80])
+        let normal = try await MediaKit.extractFrames(from: video, into: folder, intervalSec: 1, cols: 1, rows: 1)
+        let visual = try await MediaKit.extractFrames(from: video, into: folder, intervalSec: 1,
+                                                      cols: 1, rows: 1, visionOnly: true)
+        XCTAssertEqual(normal.count, 1)
+        XCTAssertEqual(visual.count, 2)
     }
 
     func testEmptyTranscriptFallsBackToVisionOnly() async throws {

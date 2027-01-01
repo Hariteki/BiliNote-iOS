@@ -12,6 +12,13 @@ struct NoteOptions: Codable, Equatable, Sendable {
     var transcriber = "bcut"
     var asrBaseURL = "https://api.openai.com/v1"
 
+    // 保留截图偏好，换回视觉模型后自动恢复。
+    var effectivePrompt: PromptKit.Options {
+        var result = prompt
+        if provider.textOnly == true { result.formats.removeAll { $0 == "screenshot" } }
+        return result
+    }
+
     var asrAccount: String {
         get throws {
             guard transcriber == "openai" || transcriber == "groq" else { throw LLMError("此转写方式无需 API Key") }
