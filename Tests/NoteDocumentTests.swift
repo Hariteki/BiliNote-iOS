@@ -205,6 +205,22 @@ final class NoteDocumentTests: XCTestCase {
         }
     }
 
+    func testInlineParenFormulaDoesNotCrossLineIntoHeading() {
+        let markdown = "## 标题 \\(a +\nb\\) 尾\n\n正文……\n"
+        let doc = NoteDocument(markdown: markdown, directory: folder)
+        // 跨行的 \(...\) 不是行内公式：标题只取 ATX 标题行，不含换行或下一行内容。
+        XCTAssertEqual(doc.outline.map(\.title), ["标题 (a +"])
+        XCTAssertFalse(doc.outline[0].title.contains("\n"))
+        XCTAssertEqual(doc.blocks.first?.heading?.title, "标题 (a +")
+        guard case .markdown(let first) = doc.blocks.first?.part else { return XCTFail("首块应为正文") }
+        XCTAssertTrue(first.contains("## 标题 \\(a +"))
+        XCTAssertFalse(first.contains("AURAINLINE"))
+        // 下一行的 \\) 也不应被当作行内公式。
+        guard case .markdown(let last) = doc.blocks.last?.part else { return XCTFail("末块应为正文") }
+        XCTAssertTrue(last.contains("b\\) 尾"))
+        XCTAssertTrue(doc.inlineFormulas.isEmpty)
+    }
+
     func testBlockGapConstant() {
         XCTAssertEqual(NoteDocument.blockGap, 12)
     }

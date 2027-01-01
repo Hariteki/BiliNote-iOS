@@ -53,7 +53,8 @@ struct NoteDocument: Sendable {
 
     // 开闭围栏必须同字符，闭合长度可大于开启长度。反向引用保留开启长度和字符。
     static let codePattern = #"(?ms)^ {0,3}(([`~])\2{2,}+)[^\n]*\n.*?(?:^ {0,3}\1\2*[ \t]*$|\z)|\x60+[^\n\x60]*\x60+"#
-    static let inlinePattern = #"(?<![\\$])\$(?![\s$])(?<inlineDollar>[^$\n]*?\S)(?<!\\)\$(?!\$)|\\\((?<inlineParen>.+?)\\\)"#
+    // 行内公式不跨行：跨行会打乱 `lines` 行号与标题的对应关系。
+    static let inlinePattern = #"(?<![\\$])\$(?![\s$])(?<inlineDollar>[^$\n]*?\S)(?<!\\)\$(?!\$)|\\\((?<inlineParen>[^\n]+?)\\\)"#
     private static let tokens = try! NSRegularExpression(pattern: codePattern +
         #"|!\[(?<caption>[^\]\n]*)\]\(/local-img/(?<imageID>[0-9]+)\)|(?<!\\)\$\$(?<displayDollar>.+?)(?<!\\)\$\$|\\\[(?<displayBracket>.+?)\\\]|"# + inlinePattern)
 

@@ -132,6 +132,20 @@ final class BiliApiTests: XCTestCase {
         }
     }
 
+    func testExpiredSessionTreatsSubtitleAsMissingAndStillTriesAudio() async throws {
+        // SESSDATA 仍保存在本地但已过期：字幕接口返回 -101 不能中断任务，应按无字幕继续尝试音轨。
+        let api = mock([view, guestNav, .init("/x/player/wbi/v2", #"{"code":-101}"#),
+                        .init("/x/player/wbi/playurl", #"{"code":-404,"message":"测试停止"}"#)], loggedIn: true)
+        let folder = URL.temporaryDirectory.appending(path: UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        do {
+            try await NotePipeline(job: NoteJob(input: "BV1GJ411x7h7", options: .init()), folder: folder, api: api) { _, _, _, _ in }.process()
+            XCTFail("应尝试获取音轨")
+        } catch BiliError.api(let code, _) { XCTAssertEqual(code, -404) }
+        XCTAssertEqual(BiliFixture.requests.withLock { $0.last?.url?.path }, "/x/player/wbi/playurl")
+    }
+
     func testRetryChecksLegacyMissingSubtitleOnceForOriginalCID() async throws {
         let folder = URL.temporaryDirectory.appending(path: UUID().uuidString)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)

@@ -142,7 +142,8 @@ struct SetupForm: View {
                 get: { draft.provider.type },
                 set: { id in
                     guard let preset = LLMProvider.presets.first(where: { $0.id == id }) else { return }
-                    draft.provider = LLMProvider(baseURL: preset.baseURL, model: "", type: id)
+                    let textOnly = draft.provider.textOnly
+                    draft.provider = LLMProvider(baseURL: preset.baseURL, model: "", type: id, textOnly: textOnly)
                     key = ""
                     models = []
                 }

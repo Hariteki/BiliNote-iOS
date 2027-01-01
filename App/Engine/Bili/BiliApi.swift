@@ -161,7 +161,8 @@ struct BiliApi: Sendable {
     private func fetchSubtitle(_ info: VideoInfo) async throws -> Transcript? {
         let signed = try await query(["bvid": info.bvid, "cid": String(info.cid)])
         let response = try await get("player/wbi/v2?" + signed, referer: info.webpageUrl, as: PlayerV2Data.self)
-        if response.code == -101, !(await cookies.hasValue("SESSDATA")) { return nil }
+        // -101：未登录或登录态失效（cookie 可能已过期但仍留存）。按无字幕处理，继续走本地的语音转写。
+        if response.code == -101 { return nil }
         let player = try response.requireData("获取字幕列表")
         guard let item = Self.chooseSubtitle(player.subtitle?.subtitles ?? []) else { return nil }
         let url = Util.httpsUrl(item.subtitleUrl)
