@@ -173,7 +173,7 @@ final class ModelTransfers: NSObject, URLSessionDownloadDelegate {
 
     /// 系统重启应用后，旧任务已经没有原来的取消处理器。暂停时要同时停止实际传输。
     func waitForExistingDownloads(in session: URLSession, progress: @Sendable (Int64) -> Void) async throws {
-        while let active = await session.allTasks.first as? URLSessionDownloadTask {
+        while let active = (await session.allTasks).compactMap({ $0 as? URLSessionDownloadTask }).first {
             let offset = active.taskDescription == ModelFile.model.name ? ModelFile.tokens.bytes : 0
             progress(offset + active.countOfBytesReceived)
             do {

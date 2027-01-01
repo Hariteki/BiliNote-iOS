@@ -90,9 +90,11 @@ struct CreatePage: View {
                 let raw = input.trimmingCharacters(in: .whitespacesAndNewlines)
                 guard BiliApi.accepts(raw) else { return }
                 do { try await Task.sleep(for: .milliseconds(300)) } catch { return }
-                let details = try? await BiliApi.shared.fetchInfo(BiliApi.normalizeInputUrl(raw))
-                guard !Task.isCancelled else { return }
-                if let info = details?.info { previewInfo = info }
+                // 预览只需要元信息，不依赖字幕接口（字幕请求失败时元信息仍可显示）。
+                if let info = try? await BiliApi.shared.fetchVideoInfo(BiliApi.normalizeInputUrl(raw)) {
+                    guard !Task.isCancelled else { return }
+                    previewInfo = info
+                }
             }
         }
     }

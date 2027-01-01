@@ -116,6 +116,11 @@ struct BiliApi: Sendable {
     }
 
     func fetchInfo(_ input: String) async throws -> VideoDetails {
+        try await fetchDetails(try await fetchVideoInfo(input))
+    }
+
+    /// 只读取视频元信息（不请求字幕），供输入预览等不需要字幕的场景使用。
+    func fetchVideoInfo(_ input: String) async throws -> VideoInfo {
         let resolved = try await resolveShortUrl(input)
         let bv = Self.bvid(resolved) ?? Self.bvid(input)
         let aid = Self.av.first(resolved)?.groups.first.flatMap(Int.init) ?? 0
@@ -131,11 +136,10 @@ struct BiliApi: Sendable {
         guard cid > 0, let bvid = data.bvid ?? bv, Self.bvid(bvid) == bvid else {
             throw BiliError.decode("视频缺少有效的 BV 号或分 P 信息")
         }
-        let info = VideoInfo(bvid: bvid, aid: data.aid ?? aid, cid: cid, title: data.title ?? "未命名视频",
-                             desc: data.desc ?? "", owner: data.owner?.name ?? "", cover: Util.httpsUrl(data.pic),
-                             duration: page?.duration ?? data.duration ?? 0, tname: data.tname ?? "",
-                             webpageUrl: Self.video + bvid + (index > 0 ? "?p=\(index + 1)" : ""))
-        return try await fetchDetails(info)
+        return VideoInfo(bvid: bvid, aid: data.aid ?? aid, cid: cid, title: data.title ?? "未命名视频",
+                         desc: data.desc ?? "", owner: data.owner?.name ?? "", cover: Util.httpsUrl(data.pic),
+                         duration: page?.duration ?? data.duration ?? 0, tname: data.tname ?? "",
+                         webpageUrl: Self.video + bvid + (index > 0 ? "?p=\(index + 1)" : ""))
     }
 
     func fetchDetails(_ info: VideoInfo) async throws -> VideoDetails {

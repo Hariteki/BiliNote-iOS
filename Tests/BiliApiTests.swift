@@ -146,6 +146,15 @@ final class BiliApiTests: XCTestCase {
         XCTAssertEqual(BiliFixture.requests.withLock { $0.last?.url?.path }, "/x/player/wbi/playurl")
     }
 
+    func testPreviewMetadataDoesNotDependOnSubtitleEndpoint() async throws {
+        // 输入预览只需要视频元信息：字幕接口失败（如风控）不应让预览卡片消失。
+        let api = mock([view])
+        let info = try await api.fetchVideoInfo("BV1GJ411x7h7")
+        XCTAssertEqual(info.bvid, "BV1GJ411x7h7")
+        XCTAssertEqual(info.cid, 10)
+        XCTAssertEqual(BiliFixture.requests.withLock { $0.map(\.url?.path) }, ["/x/web-interface/view"])
+    }
+
     func testRetryChecksLegacyMissingSubtitleOnceForOriginalCID() async throws {
         let folder = URL.temporaryDirectory.appending(path: UUID().uuidString)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
